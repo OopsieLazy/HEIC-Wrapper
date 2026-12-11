@@ -1,0 +1,11 @@
+# Audits
+
+One file per pass: `YYYY-MM-DD-<pass>.md`.
+
+An audit is not a summary. It is an adversarial read of the work with the question:
+*what will break, what is missing, what did we pretend to know?* Findings are classified
+and either fixed in the pass or explicitly deferred with a reason.
+
+| File | Scope |
+| --- | --- |
+| [2026-12-10-phase-0](2026-12-10-phase-0.md) | Docs, decisions, repo scaffold |

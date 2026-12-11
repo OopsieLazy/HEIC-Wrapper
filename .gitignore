@@ -1,0 +1,36 @@
+# Rust
+target/
+**/target/
+
+# Node / Tauri frontend
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+.vite/
+
+# Generated app artefacts
+app/src-tauri/gen/
+app/src-tauri/target/
+
+# Personal photos and converted output — never commit
+HEIC/
+converted/
+samples/
+*.part
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# OS noise
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log

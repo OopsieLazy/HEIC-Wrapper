@@ -1,0 +1,29 @@
+# Documentation index
+
+Read in this order the first time. Each file is written in plain words.
+
+| # | File | Purpose |
+| --- | --- | --- |
+| 00 | [overview](00-overview.md) | Problem, goals, non-goals, success tests |
+| 01 | [architecture](01-architecture.md) | Components, data flows, boundaries |
+| 02 | [roadmap](02-roadmap.md) | Phases, deliverables, exit criteria |
+| 03 | [implementation](03-implementation.md) | Repo layout, modules, pipeline, conventions |
+| 04 | [how it works](04-how-it-works.md) | User-facing walkthrough |
+| 05 | [testing](05-testing.md) | Corpus test, matrix, performance budget |
+| 06 | [security](06-security.md) | Threat model and guards |
+| 07 | [glossary](07-glossary.md) | Every term, in plain English |
+
+## Sub-folders
+
+- [`adr/`](adr/) — Architecture Decision Records. One per real decision. Immutable once
+  accepted; supersede with a new ADR instead of editing history.
+- [`research/`](research/) — Research notes with sources. Dated.
+- [`audits/`](audits/) — One senior-engineer review per pass.
+- [`code/`](code/) — Long-form, line-by-line explanations of the code.
+
+## Writing rules
+
+- Short sentences. Define jargon on first use, or link the glossary.
+- Prefer a table or a diagram over a paragraph.
+- Every claim that is not yet tested is marked **unverified**.
+- Dates are ISO: `2026-12-10`.
