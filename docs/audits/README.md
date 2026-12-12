@@ -9,3 +9,5 @@ and either fixed in the pass or explicitly deferred with a reason.
 | File | Scope |
 | --- | --- |
 | [2026-12-10-phase-0](2026-12-10-phase-0.md) | Docs, decisions, repo scaffold |
+| [2026-12-10-phase-1](2026-12-10-phase-1.md) | Converter, corpus run, security fixes |
+| [2026-12-11-process](2026-12-11-process.md) | GitHub Flow, CI, templates, guardrails |

@@ -1,0 +1,27 @@
+# Pull request records
+
+One file per PR: `NNNN-kebab-slug.md`. The number matches the branch and the PR.
+Each record has the same shape as the PR body, plus the review result.
+
+Next to it, `NNNN-kebab-slug.merge.txt` holds the **exact squash message**. A squash
+merge turns the whole PR into one commit, so this file is what `main` will say. Keep
+it a Conventional Commit, wrap at about 72 characters, and list the outcome, not the
+file names.
+
+Why keep these in the repo:
+
+- The PR page can change or disappear; the record stays with the code.
+- The audit trail shows what was decided, what was risky, and what was tested.
+- The merge message is reviewable before it becomes history.
+
+Rules:
+
+- Write the record **before** opening the PR, and update it after the review.
+- Link the ADR, the audit, and the issue.
+- Copy the security sign-off block from `CLAUDE.md` section 9.7, filled in.
+- State the risk and the rollback in one line each.
+- Never rewrite a merged record; add a note instead.
+
+| # | PR | Branch | Status |
+| --- | --- | --- | --- |
+| [0001](0001-engineering-process.md) | Engineering process and PR gates | `chore/0001-engineering-process` | Ready for review |

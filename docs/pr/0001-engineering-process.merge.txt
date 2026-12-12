@@ -1,0 +1,12 @@
+chore: add the engineering process and PR gates (#1)
+
+Add GitHub Flow, Conventional Commits, squash merges, and a staged review
+loop, adapted from the owner's LeMuse process.
+
+- PR and issue templates, CODEOWNERS, CONTRIBUTING, SECURITY, CHANGELOG
+- CI on Ubuntu and Windows: fmt, clippy, tests, cargo audit, gitleaks,
+  dependency review
+- PR-title lint and a guardrail label gate for process files
+- ADR-0010 and docs/pr records with exact squash messages
+
+No Rust code or behaviour change.

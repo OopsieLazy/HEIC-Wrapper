@@ -1,0 +1,4 @@
+# The owner approves every PR (ADR-0010).
+# For this to be enforceable, the agent must push from a separate bot account
+# or GitHub App. Until then the owner gate is procedural: the agent never merges.
+*  @OopsieLazy
