@@ -17,11 +17,19 @@ folder (Phase 2).
 - `CONTRIBUTING.md`, `SECURITY.md`, PR and issue templates, `CODEOWNERS`, and
   `docs/pr/` records with the exact squash message for each PR.
 - `docs/adr/0010-engineering-process.md`.
+- Phase 2 desktop shell (`app/`): a 300 × 400 borderless rounded widget with a
+  seven-row menu, native slider, live log, reveal/copy/open fallbacks, and
+  bottom-right placement on a chosen monitor. Drag-out is still open (ADR-0009).
 
 ### Changed
 
 - `CLAUDE.md` now records the owner's code voice, the PR workflow, and the rule
   that the agent commits or pushes only when the owner asks in that session.
+- Display name changed to **Drop Station**. Technical names (`heic-drop` crate,
+  CLI and bundle id) are unchanged.
+- The desktop design moved from a 1990s terminal menu to a compact widget:
+  rounded corners, system sans, small controls, still one flat amber accent on
+  black. See `docs/08-design.md`.
 
 ## [0.1.0] - 2026-12-10
 

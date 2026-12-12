@@ -9,7 +9,7 @@ No phase is "90% done" — it either meets its exit criteria or it is not done.
 | --- | --- | --- | --- |
 | **0** | Docs, ADRs, repo scaffold, legacy archive | Docs reviewed; git repo initialised; commands printed | ✅ 2026-12-10 |
 | **1** | `core/` conversion library + CLI | Corpus converts; tests green; decoder chosen by evidence | ✅ 2026-12-10 |
-| **2** | Native desktop UI | Drag folder → progress → results list; drag-out + reveal work | ⬜ next |
+| **2** | Native desktop UI | Drag folder → progress → results list; drag-out + reveal work | 🟨 shell built 2026-12-12; drag-out open |
 | **3** | Phone upload over LAN | QR → phone upload → files on PC | ⬜ |
 | **4** | Optional Cloudflare Tunnel | Tunnel toggle + PIN + limits; documented risks | ⬜ |
 | **5** | Packaging + Linux | Windows installer, Linux AppImage; both launch < 1 s | ⬜ |
@@ -78,6 +78,11 @@ Exit criteria:
 - Drag-out must be tested on Windows **and** Linux before this phase closes. If a platform
   cannot support it, the limitation is documented and the fallbacks still work.
 - Remember last format and window size.
+- Opens as a 300 × 400 borderless widget in the bottom-right corner of a chosen monitor;
+  the `Screen` row (or `M`) moves it between displays and remembers the choice.
+- Shell status (2026-12-12): the menu, format/quality rows, progress, log, reveal/copy/
+  open fallbacks, and monitor placement work on Windows. Drag-out is not in the build yet.
+  Design record: [08-design.md](08-design.md).
 
 Exit: owner drops a real folder, gets correct images, and can find them in one click.
 

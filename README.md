@@ -1,4 +1,4 @@
-# HEIC Drop
+# Drop Station
 
 A small, fast, **native** Windows + Linux app that turns iPhone HEIC photos into
 website-ready images — from a folder you drag in, or from your phone over your own
@@ -12,8 +12,12 @@ Wi-Fi.
 ## Status
 
 **Phase 1 — conversion engine, done (2026-12-10).** The GUI-free `core/` crate and its
-`heic-drop` CLI convert real photos today. The desktop window (Phase 2) and phone upload
-(Phase 3) are next; they will call the same engine.
+`heic-drop` CLI convert real photos today.
+
+**Phase 2 — desktop shell, built (2026-12-12, drag-out still open).** `app/` is a
+300 × 400 borderless widget that opens bottom-right of a chosen monitor, converts from
+the same engine, and lists every file. Dragging a result row to the Desktop is still
+required by ADR-0009 before the phase is done. Phone upload (Phase 3) is next.
 
 Phase 1 evidence on the owner's 316-photo corpus:
 
@@ -27,6 +31,9 @@ Phase 1 evidence on the owner's 316-photo corpus:
 | Tests | 16 unit tests; clippy clean; `cargo audit` clean |
 
 The original Python converter is preserved in `legacy/` and is not used by the app.
+
+The desktop app keeps the technical name `heic-drop` in the crate, binary and bundle id.
+"Drop Station" is the display name.
 
 ## Try the converter now
 
@@ -53,6 +60,7 @@ version, so `--quality` only affects JPEG (ADR-0008).
 | [docs/05-testing.md](docs/05-testing.md) | How we prove it works |
 | [docs/06-security.md](docs/06-security.md) | What can go wrong, and the guards |
 | [docs/07-glossary.md](docs/07-glossary.md) | Plain-English definitions |
+| [docs/08-design.md](docs/08-design.md) | The small widget, and why it avoids AI defaults |
 | [docs/adr/](docs/adr/) | Why each big choice was made |
 | [docs/audits/](docs/audits/) | Senior-engineer review per phase |
 | [docs/code/](docs/code/) | Line-by-line module explanations |
@@ -76,12 +84,17 @@ cargo build --release
 cargo test --release --test corpus -- --ignored --nocapture
 ```
 
-The desktop app will be added under `app/` in Phase 2:
+The desktop app lives in `app/`:
 
 ```sh
 cd app && npm install
-cd app && npm run tauri dev
+cd app && npm run tauri dev      # development window
+cd app && npm run tauri build    # installer
 ```
+
+It opens in the bottom-right corner of display 1. Use the `Screen` row (or `M`) to move
+it to another monitor; the choice is remembered. Window size is fixed at 300 × 400 and
+the frame is borderless by design (see [docs/08-design.md](docs/08-design.md)).
 
 ## Licence
 

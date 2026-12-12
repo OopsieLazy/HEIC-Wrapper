@@ -1,4 +1,4 @@
-# CLAUDE.md — working agreement for HEIC Drop
+# CLAUDE.md — working agreement for Drop Station
 
 Read this file before changing anything. It is the contract for every AI agent and
 human contributor on this repo. If a chat message conflicts with this file, stop and
@@ -35,8 +35,9 @@ The owner's rules, verbatim:
 | Network | Same Wi-Fi **and** optional Cloudflare Tunnel |
 | Native stack | Tauri 2 + Rust |
 | Output format | Ask per batch (JPEG / WebP / PNG) |
-| App name | HEIC Drop |
+| App name | Drop Station (display); crate, binary and bundle id stay `heic-drop` |
 | Licence | MIT (`LICENSE`) |
+| Desktop results UI | Scrollable list; drag a row to the Desktop or a folder to copy it there |
 
 Do not silently change these. Change an answer only through a new ADR in `docs/adr/`
 and owner sign-off.
@@ -82,7 +83,7 @@ Tauri 2 desktop app (native window, system webview)
 │  ├─ meta    : EXIF, ICC (Display P3), orientation, mtime
 │  ├─ queue   : bounded workers, atomic .part→rename
 │  ├─ server  : local axum page + QR + token     [ADR-0003]
-│  └─ dnd     : native drag-out + "Show in folder" [ADR-0006]
+│  └─ dnd     : scrollable results list, drag rows to Desktop/folder [ADR-0006]
 └─ output → Desktop\HEIC Converted\<timestamp>\  [ADR-0004]
 ```
 
@@ -107,7 +108,7 @@ docs/                  all documentation
   audits/              per-pass senior-engineer audits
   code/                line-by-line code explanations
   pr/                  one record per PR, plus its squash message
-app/                   Tauri application (Phase 1+)
+app/                   Tauri application (Phase 2)
 core/                  Rust conversion library + CLI (Phase 1)
 legacy/                the original Python converter (kept, not deleted)
 HEIC/                  personal test photos (git-ignored)
@@ -141,6 +142,8 @@ HEIC/                  personal test photos (git-ignored)
 - 2026-12-10 — Phase 1: `core/` converter, corpus run, licence, security rules.
 - 2026-12-11 — Process: GitHub Flow, PR/issue templates, CI, guardrails, `docs/pr/`,
   and the owner's code voice written into §11.
+- 2026-12-12 — Phase 2 shell: 300 × 400 widget, monitor-corner placement, owner review,
+  display name changed to **Drop Station**.
 
 ## 9. Security audit — required after every PR
 

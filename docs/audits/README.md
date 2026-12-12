@@ -11,3 +11,4 @@ and either fixed in the pass or explicitly deferred with a reason.
 | [2026-12-10-phase-0](2026-12-10-phase-0.md) | Docs, decisions, repo scaffold |
 | [2026-12-10-phase-1](2026-12-10-phase-1.md) | Converter, corpus run, security fixes |
 | [2026-12-11-process](2026-12-11-process.md) | GitHub Flow, CI, templates, guardrails |
+| [2026-12-12-phase-2](2026-12-12-phase-2.md) | Desktop shell, monitor placement, security sign-off |

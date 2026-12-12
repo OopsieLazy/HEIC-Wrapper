@@ -2,8 +2,9 @@
 
 Read in this order the first time. Each file is written in plain words.
 
-**Current phase:** Phase 1 complete (conversion engine + CLI). Phase 2 (desktop UI) is
-next. See [02-roadmap.md](02-roadmap.md) for the live status.
+**Current phase:** Phase 1 complete (conversion engine + CLI). Phase 2 desktop shell is
+built as a 300 × 400 widget with monitor-corner placement; drag-out is still open. See
+[02-roadmap.md](02-roadmap.md) for the live status.
 
 | # | File | Purpose |
 | --- | --- | --- |
@@ -15,6 +16,7 @@ next. See [02-roadmap.md](02-roadmap.md) for the live status.
 | 05 | [testing](05-testing.md) | Corpus test, matrix, performance budget |
 | 06 | [security](06-security.md) | Threat model and guards |
 | 07 | [glossary](07-glossary.md) | Every term, in plain English |
+| 08 | [design](08-design.md) | The compact 1990s menu, and why it avoids AI defaults |
 
 ## Sub-folders
 

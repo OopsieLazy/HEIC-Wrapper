@@ -115,6 +115,26 @@ PowerShell runs used for the evidence above:
 16. Turn Wi-Fi off → LAN page unreachable, desktop conversion still works.
 17. Tunnel on → PIN required; tunnel off → LAN only.
 
+### Desktop shell checks (2026-12-12)
+
+Run inside `app/` on Windows:
+
+1. `npm run tauri dev` → a 300 × 400 rounded panel opens bottom-right of display 1.
+2. Click **Screen**, press `←`/`→` on that row, and press `M` → the panel moves to the
+   other display; relaunching returns to the last display chosen.
+3. Drag a folder of HEIC files onto the panel → the drop overlay appears, then the item
+   count appears.
+4. Press **Convert** → the progress bar fills, rows appear live, the footer shows the
+   batch folder, and **Open** opens it in Explorer.
+5. Click **S** → Explorer selects the file; click **C** → the path is on the clipboard.
+6. Press `Esc` → the selection and log clear.
+7. Drag the title strip → the window moves; `–` minimizes; `×` closes.
+8. Browser preview at <http://localhost:1420> → no console errors, no horizontal
+   overflow at 300 × 400.
+
+Still unverified: Linux compositor corners, 125% / 150% scaling, and drag-out (not built
+yet).
+
 ## Performance measurement
 
 | Metric | Method |

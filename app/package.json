@@ -1,0 +1,21 @@
+{
+  "name": "heic-drop",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Fast, local HEIC conversion for Windows and Linux.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-dialog": "^2"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "vite": "^6"
+  }
+}

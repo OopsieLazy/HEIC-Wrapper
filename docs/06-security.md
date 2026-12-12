@@ -153,7 +153,7 @@ is always generated locally (`YYYY-MM-DD_HHMM`).
 
 ## Privacy statement (for the README)
 
-> HEIC Drop converts photos on your own computer. It does not upload them to any
+> Drop Station converts photos on your own computer. It does not upload them to any
 > service. The phone page is served by your PC over your local network. The only
 > exception is if you explicitly enable the optional Cloudflare Tunnel.
 

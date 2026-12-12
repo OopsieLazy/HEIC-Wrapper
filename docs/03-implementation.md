@@ -26,7 +26,7 @@ heic-converter/
 │  │  └─ report.rs            BatchReport, FileOutcome, Progress
 │  └─ tests/
 │     └─ corpus.rs            real-corpus run against ../HEIC (ignored by default)
-├─ app/                       Tauri 2 shell
+├─ app/                       Tauri 2 shell (Phase 2)
 │  ├─ index.html
 │  ├─ src/                    UI (vanilla TS first; framework only if needed)
 │  └─ src-tauri/

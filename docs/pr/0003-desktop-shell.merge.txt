@@ -1,0 +1,15 @@
+feat: add the desktop shell with monitor-aware placement (#3)
+
+Add a Tauri 2 shell around the Phase 1 engine: a 300 x 400 borderless
+widget with a compact menu, native quality slider, live progress and a
+per-file results list.
+
+- Seven-row menu, keyboard and mouse, hard amber accent on near-black
+- Opens bottom-right of a chosen display using the monitor work area
+- Screen row cycles displays and remembers the choice
+- Reveal, copy path and open-folder fallbacks; drag-out still open
+- Rename the display name to Drop Station (technical names unchanged)
+- Design record, Phase 2 audit, and docs updated
+
+Output still goes to Desktop\HEIC Converted\<timestamp>\; originals are
+never modified.

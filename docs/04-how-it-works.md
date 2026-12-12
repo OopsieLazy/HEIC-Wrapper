@@ -2,7 +2,7 @@
 
 ## The short version
 
-You have HEIC photos. HEIC is what iPhones save. Websites usually want JPEG. HEIC Drop
+You have HEIC photos. HEIC is what iPhones save. Websites usually want JPEG. Drop Station
 turns HEIC into JPEG (or WebP/PNG) on your own computer, fast, and puts the results in a
 folder on your Desktop.
 
@@ -26,14 +26,15 @@ heic-drop "C:\Users\you\Pictures\Photos" --format png --out "D:\Web"
 It converts a file or a whole folder, including subfolders, and writes to
 `Desktop\HEIC Converted\<timestamp>\` unless you pass `--out`.
 
-The window and the phone QR code are Phase 2 and Phase 3. The engine they will call is
-the same one the terminal uses, so what you can test today is the real product.
+The desktop window is built (Phase 2). Drag-out and the phone QR code are still open. The
+engine the window calls is the same one the terminal uses, so what you can test today is
+the real product.
 
-## Desktop: how it is meant to work (Phase 2)
+## Desktop: how it works now
 
-1. **Open HEIC Drop.** A small window appears. It should open in under a second.
-2. **Drag a folder** (or a few files) onto the window. You can also click **Choose
-   folder**.
+1. **Open Drop Station.** A 300 × 400 panel appears in the bottom-right corner of
+   display 1. Use the **Screen** row (or press `M`) to move it to another monitor.
+2. **Drag a folder** (or a few files) onto the panel. You can also click **Folder**.
 3. **Pick a format** for this batch:
    - **JPEG** — best for websites. Quality 95, no colour blur (4:4:4).
    - **WebP** — lossless in this version, so no quality setting. Smaller than PNG.
@@ -43,8 +44,9 @@ the same one the terminal uses, so what you can test today is the real product.
    `C:\Users\you\Desktop\HEIC Converted\2026-12-10_1432\`.
 6. The results appear in a **scrollable list**. You can:
    - **drag a row out** onto the Desktop or into a folder — this **copies** the file,
-     leaving the batch copy where it is;
-   - click **Show in folder**, **Open folder**, or **Copy path** instead.
+     leaving the batch copy where it is (this build ships the click fallbacks first);
+   - click **S** to show the file, **C** to copy its path, or **Open** for the batch
+     folder.
 
 Dragging the whole list at once is not supported on purpose. Drag the row or rows you
 actually want, so a slip cannot copy 300 files somewhere unexpected.
@@ -111,7 +113,7 @@ still the right default for a website.
 ## Common questions
 
 **A Live Photo is two files. Do I need both?**
-No. The `.HEIC` is the full-quality still. The `.MOV` is a 3-second clip. HEIC Drop
+No. The `.HEIC` is the full-quality still. The `.MOV` is a 3-second clip. Drop Station
 ignores the video and converts the still. The terminal summary says how many clips it
 ignored.
 
@@ -125,7 +127,7 @@ PNG, and lowering the JPEG quality is the way to cut size if you can accept soft
 
 **Why does the WebP quality option do nothing?**
 This version's WebP is lossless (ADR-0008). There is no quality to set. The terminal
-prints a note, and the UI will label the choice "WebP (lossless)".
+prints a note, and the window labels the row "Lossless".
 
 **Can I stop sending HEIC from the iPhone?**
 Yes: *Settings → Camera → Formats → Most Compatible*. The camera then shoots JPEG. But
@@ -146,7 +148,7 @@ Wi-Fi.
 | A file is reported failed | corrupt or not really HEIC | the rest of the batch still converts; replace that file |
 | "over the ...-byte limit" | file larger than 64 MB | raise the limit in code only if the file is known-good |
 | Phone cannot open the page | different Wi-Fi / guest network | join the same network; disable AP isolation |
-| Page opens but send fails | firewall blocked the port | allow HEIC Drop on private networks |
+| Page opens but send fails | firewall blocked the port | allow Drop Station on private networks |
 | Photo looks washed out | colour profile dropped | report it; ICC preservation is a tested requirement |
 | Photo is sideways | orientation not applied | report it with the file; rotation is tested |
 | "Port in use" | another app grabbed it | the app picks the next free port automatically |

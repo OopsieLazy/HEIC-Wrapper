@@ -9,7 +9,7 @@ photos are already on the PC; sometimes they are still on the phone.
 
 ## What we are building
 
-**HEIC Drop** — one small native app that does two jobs:
+**Drop Station** — one small native app that does two jobs:
 
 1. **Desktop:** drag a folder (or files) of HEIC photos in, pick an output format, get
    converted images in a folder on the Desktop.
