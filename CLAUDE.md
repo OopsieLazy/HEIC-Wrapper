@@ -36,6 +36,7 @@ The owner's rules, verbatim:
 | Native stack | Tauri 2 + Rust |
 | Output format | Ask per batch (JPEG / WebP / PNG) |
 | App name | HEIC Drop |
+| Licence | MIT (`LICENSE`) |
 
 Do not silently change these. Change an answer only through a new ADR in `docs/adr/`
 and owner sign-off.
@@ -98,6 +99,7 @@ README.md              short front door
 CONTRIBUTING.md        how a change gets from a branch to main
 SECURITY.md            how to report a problem, and the design commitments
 CHANGELOG.md           what changed, newest first
+LICENSE                MIT, copyright 2026 znott
 .github/               PR/issue templates, CODEOWNERS, CI and guardrail workflows
 docs/                  all documentation
   adr/                 architecture decision records
@@ -136,6 +138,7 @@ HEIC/                  personal test photos (git-ignored)
 ## 8. Calendar
 
 - 2026-12-10 — Phase 0: docs, decisions, repo scaffold, legacy archive.
+- 2026-12-10 — Phase 1: `core/` converter, corpus run, licence, security rules.
 - 2026-12-11 — Process: GitHub Flow, PR/issue templates, CI, guardrails, `docs/pr/`,
   and the owner's code voice written into §11.
 

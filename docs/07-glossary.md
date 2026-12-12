@@ -7,10 +7,10 @@ Plain-English definitions for every term used in this repo.
 | **HEIC / HEIF** | The photo format iPhones use. Same family: HEIF is the container, HEIC is the HEVC-coded variant. Files end in `.heic` or `.heif`. |
 | **HEVC / H.265** | The video-style compression inside a HEIC. Great quality per byte, but patent-encumbered and not universally supported. |
 | **JPEG / JPG** | The universal web image format. Lossy. Safe default. |
-| **WebP** | A newer web format from Google. Smaller than JPEG at similar quality. Supported by all modern browsers. |
+| **WebP** | A newer web format from Google. Can be lossy or lossless. This build writes it **losslessly**. Supported by all modern browsers. |
 | **PNG** | Lossless image format. Large files. Good for editing, bad for page weight. |
-| **Lossy / lossless** | Lossy throws away some data to shrink the file (JPEG, WebP). Lossless keeps everything (PNG). |
-| **Quality (q)** | A 1–100 knob for lossy encoders. Higher = better looking, bigger file. q95 is visually near-lossless for photos. |
+| **Lossy / lossless** | Lossy throws away some data to shrink the file (JPEG is lossy). Lossless keeps everything (PNG, and WebP in this build). |
+| **Quality (q)** | A 1–100 knob for JPEG. Higher = better looking, bigger file. q95 is visually near-lossless for photos. Ignored by PNG and by lossless WebP. |
 | **Chroma subsampling** | How much colour detail is stored. `4:2:0` blurs colour edges; `4:4:4` keeps full colour. We use 4:4:4 for sharp edges. |
 | **EXIF** | Metadata stored in the photo: date taken, camera, orientation, GPS. We preserve it. |
 | **ICC profile** | A file describing the colour space (e.g. Display P3, sRGB). Without it, iPhone photos can look dull. We preserve it. |

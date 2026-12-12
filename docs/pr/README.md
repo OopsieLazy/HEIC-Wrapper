@@ -25,3 +25,4 @@ Rules:
 | # | PR | Branch | Status |
 | --- | --- | --- | --- |
 | [0001](0001-engineering-process.md) | Engineering process and PR gates | `chore/0001-engineering-process` | Ready for review |
+| [0002](0002-phase-1-converter.md) | Phase 1 converter and CLI | `feat/0002-phase-1-converter` | Stacked on 0001 |

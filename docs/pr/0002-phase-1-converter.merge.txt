@@ -1,0 +1,14 @@
+feat: add the Phase 1 HEIC conversion engine and CLI (#2)
+
+Add the GUI-free core crate and heic-drop CLI: pure-Rust HEIC decode,
+JPEG/WebP/PNG output, EXIF/ICC/orientation preservation, atomic writes,
+and a bounded worker pool.
+
+- decode, encode, metadata, paths, scan and job modules
+- JPEG q95 4:4:4, lossless WebP, lossless PNG
+- 16 unit tests; 316/316 corpus converted, 0 failed in 121.0 s
+- MIT licence, Phase 1 audit, and line-by-line code notes
+- docs updated to Phase 1; ADR-0008 and ADR-0009 accepted
+
+Output goes to Desktop\HEIC Converted\<timestamp>\; originals are never
+modified.

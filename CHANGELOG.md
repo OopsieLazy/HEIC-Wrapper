@@ -2,8 +2,9 @@
 
 All notable changes to this project are documented here. Format:
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Versioning:
-[SemVer](https://semver.org/). The first tagged release is `0.1.0`, the Phase 0
-baseline; the conversion engine and the app will follow in later entries.
+[SemVer](https://semver.org/). The conversion crate is already `0.1.0`; the first
+tagged app release will be `0.2.0` when the desktop window opens and converts a
+folder (Phase 2).
 
 ## [Unreleased]
 
@@ -28,3 +29,34 @@ baseline; the conversion engine and the app will follow in later entries.
 
 - Phase 0: project overview, architecture, roadmap, implementation plan,
   how-it-works, testing, security threat model, glossary, and nine ADRs.
+- Phase 1: `core/` conversion engine and `heic-drop` CLI.
+  - Pure-Rust HEIC decode with `heifer` 1.3.
+  - JPEG q95 4:4:4, lossless WebP, and lossless PNG output.
+  - EXIF, ICC (Display P3), orientation, and file-modified time preserved.
+  - Atomic `.part` -> rename writes; one bad file fails one job.
+  - Bounded worker pool; results written to
+    `Desktop\HEIC Converted\<timestamp>\`.
+  - 16 unit tests; verified on the owner's 316-photo corpus: **316/316**
+    converted, 0 failed, 121.0 s at 4 workers, 412.5 MB peak RAM on a 40-file
+    sample.
+- MIT licence (copyright 2026 znott).
+- Line-by-line code notes in `docs/code/` and a Phase 1 audit in `docs/audits/`.
+
+### Fixed
+
+- `ensure_within` accepted a path containing `..` because `Path::starts_with`
+  looked only at the prefix. It now strips the batch prefix and checks every
+  remaining component is `Normal` (audit B1).
+- JPEG writing used the RGB buffer even when the source had a real alpha
+  channel. It now selects RGBA only when alpha is in use (audit B4).
+- Added a zero-file guard so the progress percentage cannot divide by zero
+  (audit B6).
+
+### Security
+
+- Replaced `chrono` with `jiff` 1.1 after RUSTSEC-2026-0543; `cargo audit` is
+  clean.
+- Output writes are confined to the batch folder; upload names are sanitised;
+  reserved Windows names are rejected.
+- Oversized files are rejected before they are read (70 MB test), and the
+  decoder is pure Rust with `#![forbid(unsafe_code)]`.

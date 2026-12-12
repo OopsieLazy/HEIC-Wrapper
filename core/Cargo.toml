@@ -1,0 +1,51 @@
+[package]
+name = "heic-drop-core"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+license = "MIT"
+description = "HEIC conversion engine for HEIC Drop"
+publish = false
+
+[[bin]]
+name = "heic-drop"
+path = "src/main.rs"
+
+[dependencies]
+# Decoder. Pure Rust, no C, no unsafe. "heic" pulls the HEVC decoder only;
+# the default features would also add AVIF and an encoder we do not need.
+heifer = { version = "1.3", default-features = false, features = ["heic"] }
+
+# PNG and WebP encoders. Default features are off so we do not compile
+# decoders and formats we never use.
+image = { version = "0.25", default-features = false, features = ["png", "webp"] }
+
+# JPEG encoder. We choose it over image::codecs::jpeg because it exposes
+# 4:4:4 sampling and a quality knob directly.
+jpeg-encoder = "0.7"
+
+# Low-level container writer. Used only to insert EXIF/ICC chunks after
+# encoding, because no encoder writes those for us.
+img-parts = "0.4"
+
+# Folder walking. Default behaviour does not follow symlinks.
+walkdir = "2"
+
+# Desktop folder discovery with a fallback on Linux.
+dirs = "6"
+
+# Error enums with Display.
+thiserror = "2"
+
+# CLI argument parsing.
+clap = { version = "4", features = ["derive"] }
+
+# Timestamped batch folder names. `jiff` is maintained; `chrono` is now
+# flagged unmaintained by cargo-audit, so it is deliberately not used.
+jiff = { version = "1.1", default-features = false, features = ["std", "tz-system"] }
+
+# Copy the original file's modified time to the output.
+filetime = "0.2"
+
+[dev-dependencies]
+tempfile = "3"

@@ -2,6 +2,9 @@
 
 Read in this order the first time. Each file is written in plain words.
 
+**Current phase:** Phase 1 complete (conversion engine + CLI). Phase 2 (desktop UI) is
+next. See [02-roadmap.md](02-roadmap.md) for the live status.
+
 | # | File | Purpose |
 | --- | --- | --- |
 | 00 | [overview](00-overview.md) | Problem, goals, non-goals, success tests |
@@ -20,6 +23,7 @@ Read in this order the first time. Each file is written in plain words.
 - [`research/`](research/) — Research notes with sources. Dated.
 - [`audits/`](audits/) — One senior-engineer review per pass.
 - [`code/`](code/) — Long-form, line-by-line explanations of the code.
+- [`pr/`](pr/) — One record per pull request, plus the exact squash message.
 
 ## Writing rules
 

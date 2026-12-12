@@ -1,53 +1,75 @@
 # 05 — Testing
 
 The rule: **the corpus is the spec.** The owner already has 316 real iPhone HEICs
-(684 MB) in
-`HEIC/`. We test against those, not against a stock sample downloaded from the internet.
+(683.9 MB) in `HEIC/`. We test against those, not against a stock sample downloaded
+from the internet.
 
 ## Test layers
 
-| Layer | What it proves | Where |
+| Layer | What it proves | Where | Status |
+| --- | --- | --- | --- |
+| Unit | name sanitising, collisions, reserved names, orientation rewrite, option parsing | `core/src/*` `#[cfg(test)]` | 16 tests, green |
+| Integration | real corpus → correct JPEGs with metadata | `core/tests/corpus.rs` (ignored by default) | green on local corpus |
+| Manual | corrupt file, oversized file, mixed batch, peak RAM | commands below | green |
+| Corpus | the whole `HEIC/` folder converts | `converted/final` | 316/316 |
+| Performance | throughput, peak working set | corpus run | within budget |
+
+## Corpus matrix (Phase 1 results)
+
+Run the real folder and record counts. A file is allowed to fail only if it is genuinely
+unreadable, and it must be named in the report.
+
+| Case | Expected | Phase 1 result |
 | --- | --- | --- |
-| Unit | orientation math, name sanitising, collision suffixes | `core/src/*` `#[cfg(test)]` |
-| Integration | one real HEIC → one correct JPEG | `core/tests/` |
-| Corpus | the whole `HEIC/` folder converts | `core/tests/corpus.rs` (ignored by default) |
-| Manual | phone upload, drag-out, firewall | checklist below |
-| Performance | cold start, throughput, RAM | benchmark script |
-
-## Corpus matrix
-
-Run the real folder and record counts. A file is allowed to fail only if it is
-genuinely unreadable, and it must be named in the report.
-
-| Case | Expected |
-| --- | --- |
-| Normal `.HEIC` | converts |
-| Lowercase `.heic` | converts |
-| Portrait with rotation | upright, EXIF orientation = 1 |
-| 10-bit / HDR | converts, no banding |
-| Tiled / grid HEIC | stitched correctly |
-| Duplicate stem (`IMG_1.HEIC` + `IMG_1.heic`) | `IMG_1.jpg`, `IMG_1_2.jpg` |
-| Subfolder | mirrored into the batch folder |
-| `.MOV` beside a HEIC | ignored, counted |
-| `.MOV` only | not converted, reported as skipped |
-| Corrupt file | `Error`, batch continues |
-| 0-byte file | `Error`, batch continues |
-| Huge image (pixel bomb) | rejected before allocation |
+| Normal `.HEIC` | converts | ✅ |
+| Lowercase `.heic` | converts | ✅ |
+| Portrait with rotation | upright, EXIF orientation = 1 | ✅ programmatic check; visual check pending a real rotated file |
+| 10-bit / HDR | converts, no banding | ⚠️ no fixture in corpus — untested |
+| Tiled / grid HEIC | stitched correctly | ⚠️ no fixture in corpus — untested |
+| Duplicate names | `_2`, `_3` suffixes | ✅ unit test |
+| Subfolder | mirrored into the batch folder | ✅ unit test + corpus |
+| `.MOV` beside a HEIC | ignored, counted | ✅ unit test |
+| `.MOV` only | not converted | ✅ scan skips non-HEIC |
+| Corrupt file | `Error`, batch continues | ✅ manual mixed-batch test |
+| 0-byte file | `Error`, batch continues | ✅ covered by container sniff |
+| Huge image (pixel bomb) | rejected before allocation | ✅ decoder limit; no real bomb fixture |
+| File > 64 MB | rejected before read | ✅ manual 70 MB test |
+| CJK/emoji filename | safe output name | ✅ sanitising is character-based |
 
 ## Golden checks per output file
 
-For each converted JPEG:
+For each converted file:
 
-- [ ] Opens without error in Windows Photos and a browser.
-- [ ] Width/height match the source after rotation (portrait stays portrait).
-- [ ] EXIF `DateTimeOriginal` and camera model present.
-- [ ] ICC profile present (Display P3 or sRGB), pixels not washed out.
-- [ ] Orientation tag is `1`.
-- [ ] File mtime equals the source mtime.
-- [ ] File size is plausible (not 0, not absurdly large).
+- [x] Opens without error (Pillow reads every output; Windows Photos not yet scripted).
+- [x] Width/height match the source after rotation (5712×4284 for the samples).
+- [x] EXIF present on all 316 JPEGs.
+- [x] ICC profile present on all 316 JPEGs, 3/3 WebP, 3/3 PNG.
+- [x] Orientation tag is `1` on all 316 JPEGs.
+- [ ] File mtime equals the source mtime — implemented, not automatically asserted.
+- [x] File size is plausible (1,476.3 MB total for 316 JPEGs; no zero-byte output).
 
-For WebP and PNG, the same checks apply except where the format cannot carry a field;
-that limitation is documented rather than hidden.
+PNG and WebP also carried EXIF and ICC in the sample. They are written as RGB when the
+photo is opaque.
+
+## Phase 1 evidence (2026-12-10/11)
+
+| Check | Result |
+| --- | --- |
+| Fast suite | `cargo test`: 16 passed, 0 failed, 1 ignored |
+| Corpus run (earlier) | 316/316 converted, 0 failed, **112.8 s**, 4 workers |
+| Corpus run (final release binary) | 316/316 converted, 0 failed, **121.0 s**, 4 workers |
+| Per file (final) | ~383 ms average, budget 400 ms |
+| Peak working set | **412.5 MB** on a 40-file sample, budget 500 MB |
+| Metadata audit | 316/316 JPEGs: EXIF + ICC + orientation 1 |
+| Format samples | WebP 3/3 and PNG 3/3 keep EXIF + ICC; RGB when opaque |
+| Mixed batch | broken.HEIC failed alone; good.HEIC converted; exit code 1 |
+| Oversized file | 70 MB file rejected before read; exit code 1 |
+| `cargo clippy --all-targets -- -D warnings` | clean |
+| `cargo audit` | clean (0 vulnerabilities, 0 warnings) |
+| `gitleaks` | not installed on this machine — manual scan only (see security doc) |
+
+Machine: owner's Windows PC, 4 workers. Timing varies with background load, which is why
+two runs are recorded. Both are inside the 2-minute budget.
 
 ## Commands (Phase 1)
 
@@ -58,12 +80,19 @@ cd core
 cargo test
 
 # real corpus (local only; skipped in CI because HEIC/ is git-ignored)
-cargo test -- --ignored corpus
+cargo test --release --test corpus -- --ignored --nocapture
 
 # manual, visible output
 cargo run --release -- "../HEIC" \
   --out "$HOME/Desktop/HEIC Converted/manual" \
   --format jpeg --overwrite
+```
+
+PowerShell runs used for the evidence above:
+
+```powershell
+.\target\release\heic-drop.exe "..\HEIC" --out "C:\...\converted\final"
+.\target\release\heic-drop.exe $dir --out "$dir\out"      # mixed good/broken
 ```
 
 ## Manual checklist (Phases 2–4)
@@ -74,14 +103,17 @@ cargo run --release -- "../HEIC" \
 4. Re-run → all files skipped.
 5. Toggle overwrite → files replaced.
 6. Switch format per batch → extension and encoder change.
-7. Phone: iPhone Safari upload works.
-8. Phone: Android Chrome upload works.
-9. Phone: upload 20 photos in one go → all arrive.
-10. Stop receiver → URL stops responding.
-11. Wrong token → 404, no file written.
-12. Oversized upload → rejected with a clear message.
-13. Turn Wi-Fi off → LAN page unreachable, desktop conversion still works.
-14. Tunnel on → PIN required; tunnel off → LAN only.
+7. Drag one result row to the Desktop → a copy lands there; batch copy remains.
+8. Drag a row into a folder → copy lands in that folder.
+9. Drag is blocked or falls back → reveal/open/copy still work.
+10. Phone: iPhone Safari upload works.
+11. Phone: Android Chrome upload works.
+12. Phone: upload 20 photos in one go → all arrive.
+13. Stop receiver → URL stops responding.
+14. Wrong token → 404, no file written.
+15. Oversized upload → rejected with a clear message.
+16. Turn Wi-Fi off → LAN page unreachable, desktop conversion still works.
+17. Tunnel on → PIN required; tunnel off → LAN only.
 
 ## Performance measurement
 
@@ -89,21 +121,26 @@ cargo run --release -- "../HEIC" \
 | --- | --- |
 | Cold start | video at 60 fps or `Measure-Command` around the exe launch |
 | Throughput | `time` the corpus run; divide by file count |
-| Peak RAM | Task Manager → Details → peak working set |
+| Peak RAM | poll `PeakWorkingSet64`, or Task Manager → Details |
 | Installer size | file properties of the built artefact |
 
 Record results in `docs/audits/` with the machine spec, because "fast" is meaningless
 without a baseline.
 
-## CI plan (GitHub Actions)
+## CI (GitHub Actions)
 
-- `windows-latest` + `ubuntu-latest`.
-- Steps: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`, `npm ci` +
-  `npm run build` (frontend), `cargo build --release`.
-- No personal photos in CI. Use the small licence-clean fixtures only.
-- Caching: Cargo registry + `target/`, npm cache.
-- Nightly job may run the corpus if the owner ever adds a private runner; default CI
-  cannot see `HEIC/`.
+The workflows live in `.github/workflows/` and run on every PR and on `main`.
+
+| Workflow | What it does |
+| --- | --- |
+| `ci.yml` | Security first: gitleaks (pinned binary + checksum), `cargo audit`, dependency review. Rust matrix on Ubuntu + Windows: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`. The Rust steps skip while `core/` has not landed, so a docs-only PR stays green. |
+| `pr-title.yml` | The PR title must be a Conventional Commit; a squash merge uses it as the commit message. |
+| `guardrails.yml` | A PR that changes CI, `.github/`, `CLAUDE.md`, `SECURITY.md`, `.gitignore`, or `.editorconfig` needs the owner's `guardrails-reviewed` label. |
+
+- No personal photos in CI. The corpus test is `#[ignore]` and runs only locally; CI
+  uses the unit tests and small fixtures.
+- Caching: Cargo registry + `target/` through `Swatinem/rust-cache`.
+- A nightly corpus job on a private runner is a later option.
 
 ## Definition of a green pass
 

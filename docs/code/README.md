@@ -35,4 +35,20 @@ Line 18  `.with_max_pixels(100_000_000)` — refuses a 10-gigapixel "image" befo
 
 ## Index
 
-Nothing yet. Phase 1 adds `core-*.md` as the modules land.
+Phase 1 modules:
+
+| File | Covers |
+| --- | --- |
+| [core-lib.md](core-lib.md) | `core/src/lib.rs` — public API, `CoreError` |
+| [core-options.md](core-options.md) | `core/src/options.rs` — formats, limits, worker default |
+| [core-paths.md](core-paths.md) | `core/src/paths.rs` — output root, sanitising, atomic write |
+| [core-scan.md](core-scan.md) | `core/src/scan.rs` — folder walking, video count |
+| [core-decode.md](core-decode.md) | `core/src/decode.rs` — decoder limits, metadata |
+| [core-encode.md](core-encode.md) | `core/src/encode.rs` — JPEG/WebP/PNG, EXIF/ICC |
+| [core-meta.md](core-meta.md) | `core/src/meta.rs` — orientation rewrite, mtime |
+| [core-job.md](core-job.md) | `core/src/job.rs` — planning, workers, failure policy |
+| [core-report.md](core-report.md) | `core/src/report.rs` — report and progress shapes |
+| [core-main.md](core-main.md) | `core/src/main.rs` — `heic-drop` CLI |
+| [core-tests.md](core-tests.md) | `core/tests/corpus.rs` — real-corpus test |
+
+Phase 2+ will add `app-*.md` in the same shape.

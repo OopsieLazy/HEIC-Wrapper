@@ -65,16 +65,16 @@ simple over multi-tenant.
 ## Current status (2026-12-10)
 
 - Phase 0 complete: docs, decisions, repo scaffold, legacy Python archived.
-- No app code yet.
-- Decoder shortlist validated as *existing and licensed*, not yet validated against the
-  corpus. That is the first task of Phase 1.
+- **Phase 1 complete:** GUI-free `core/` crate + CLI; 316/316 real photos converted;
+  EXIF, ICC and orientation verified; tests, clippy and `cargo audit` clean.
+- The desktop window (Phase 2) and phone upload (Phase 3) are not built yet.
 
 ## Open items
 
 | Item | Owner decision needed? | Default if silent |
 | --- | --- | --- |
-| App licence | yes | keep private, no `LICENSE` file |
+| App licence | yes — **MIT chosen** | `LICENSE` present, copyright "znott" |
 | Exact timestamp format | no | `YYYY-MM-DD_HHMM` local time |
 | Overwrite existing files | no | skip, with an "overwrite" toggle |
-| WebP quality | no | 90 |
+| WebP quality | no | lossless in v1 (ADR-0008) |
 | Tunnel hostname | later | none; LAN only until asked |
