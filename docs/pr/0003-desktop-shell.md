@@ -22,7 +22,8 @@
   and radius scale, and the open items.
 
 Not in this PR: native drag-out. ADR-0009 still blocks Phase 2 completion; the fallbacks
-(`S` reveal, `C` copy, `Open` folder) ship here.
+(`S` reveal, `C` copy, `Open` folder) ship here. CI also does not build `app/` yet
+(audit P12); the shell was checked locally with the commands below.
 
 Closes: n/a (Phase 2 slice)
 
