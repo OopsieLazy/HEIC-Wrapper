@@ -1,8 +1,8 @@
 # 08 — Design: the small Drop Station widget
 
 Status: the shell was rebuilt 2026-12-12 as a **300 × 210** widget with a native
-title-bar menu. Native drag-out (ADR-0009), Linux, and high-DPI remain open. The phone
-sheet below is designed here and lands with the LAN server in PR #4.
+title-bar menu. The LAN phone upload is built and tested on Windows. Native drag-out
+(ADR-0009), Linux, and high-DPI remain open.
 
 ## The direction in one sentence
 
@@ -166,9 +166,9 @@ OK    IMG_3137.jpg                     4.0 M  S C
 - The footer shows the timestamped batch folder and an `Open` button.
 - The list scrolls; the window never grows.
 
-## Phone sheet (PR #4)
+## Phone sheet
 
-The `Phone` button (or the menu item) will start a server on an ephemeral port and open a
+The `Phone` button (or the menu item) starts a server on an ephemeral port and opens a
 full-width sheet over the body:
 
 ```

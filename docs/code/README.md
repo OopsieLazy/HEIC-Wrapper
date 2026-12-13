@@ -51,4 +51,11 @@ Phase 1 modules:
 | [core-main.md](core-main.md) | `core/src/main.rs` — `heic-drop` CLI |
 | [core-tests.md](core-tests.md) | `core/tests/corpus.rs` — real-corpus test |
 
-Phase 2+ will add `app-*.md` in the same shape.
+Phase 2 and 3 modules:
+
+| File | Covers |
+| --- | --- |
+| [app-lib.md](app-lib.md) | `app/src-tauri/src/lib.rs` — commands, native menu, placement, wiring |
+| [app-lan.md](app-lan.md) | `app/src-tauri/src/lan.rs` — phone server, upload checks, token, QR |
+| [app-phone-page.md](app-phone-page.md) | `app/src-tauri/src/phone.html` — the plain phone page |
+| [app-ui.md](app-ui.md) | `app/index.html`, `app/src/main.js`, `app/src/styles.css` — the widget |

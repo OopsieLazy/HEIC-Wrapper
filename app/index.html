@@ -38,11 +38,30 @@
       <footer class="bar">
         <button id="metaBtn" class="meta" type="button" title="Format, quality, count">JPEG · 95 · 0</button>
         <span class="grow"></span>
+        <button id="phoneBtn" class="pill" type="button" title="Upload from your phone">Phone</button>
         <button id="convertBtn" class="pill primary" type="button" disabled>Convert</button>
       </footer>
 
       <div id="dropOverlay" class="drop-overlay hidden" aria-hidden="true">
         <span>Drop HEIC</span>
+      </div>
+
+      <div id="phoneSheet" class="sheet hidden" role="dialog" aria-label="Phone upload">
+        <div class="sheet-top">
+          <span class="sheet-title">Phone upload</span>
+          <button id="sheetClose" class="winbtn" type="button" title="Close" aria-label="Close">×</button>
+        </div>
+        <div class="sheet-body">
+          <div class="qr" id="qrBox"></div>
+          <div class="sheet-info">
+            <span class="sheet-url" id="phoneUrl">Starting…</span>
+            <span class="sheet-hint" id="phoneHint">Same Wi-Fi. Scan or type the link.</span>
+            <div class="sheet-actions">
+              <button id="copyUrl" class="tiny" type="button">Copy link</button>
+              <button id="stopPhone" class="tiny danger" type="button">Stop</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div id="toast" class="toast" role="status"></div>

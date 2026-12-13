@@ -104,14 +104,16 @@ PowerShell runs used for the evidence above:
 5. Toggle overwrite → files replaced.
 6. Switch format per batch → extension and encoder change.
 7. Drag one result row to the Desktop → a copy lands there; batch copy remains.
-8. Drag a row into a folder → copy lands in that folder.
-9. Drag is blocked or falls back → reveal/open/copy still work.
-10. Phone: iPhone Safari upload works.
-11. Phone: Android Chrome upload works.
-12. Phone: upload 20 photos in one go → all arrive.
-13. Stop receiver → URL stops responding.
-14. Wrong token → 404, no file written.
-15. Oversized upload → rejected with a clear message.
+   (**Not built yet** — blocks the Phase 2 exit; see ADR-0009.)
+8. Drag a row into a folder → copy lands in that folder. (**Not built yet.**)
+9. Drag is blocked or falls back → reveal/open/copy still work. (**Fallbacks verified.**)
+10. Phone: iPhone Safari upload works. (Unverified on hardware.)
+11. Phone: Android Chrome upload works. (Unverified on hardware.)
+12. Phone: upload 20 photos in one go → all arrive. (Limit implemented, not measured.)
+13. Stop receiver → URL stops responding. (**Verified**, `curl` exit 7.)
+14. Wrong token → 404, no file written. (**Verified.**)
+15. Oversized upload → rejected with a clear message. (Limits implemented, not measured
+    on a phone; the 64 MB per-file and 96 MB per-request caps are enforced before write.)
 16. Turn Wi-Fi off → LAN page unreachable, desktop conversion still works.
 17. Tunnel on → PIN required; tunnel off → LAN only.
 
@@ -134,13 +136,34 @@ Run inside `app/` on Windows:
 6. Press **Convert** → live rows appear, the footer shows the batch folder, and **Open**
    opens it in Explorer. **Observed:** `2026-12-12_1058` with two JPEGs at ~4.0 MB.
 7. Click **S** → Explorer selects the file; click **C** → the path is on the clipboard.
-8. Press `Esc` → the list clears.
+8. Press `Esc` → the list clears; the phone sheet closes first if it is open.
 9. Drag the title strip → the window moves; `–` minimizes; `×` closes.
 10. Browser preview at <http://localhost:1420> → no console errors, no overflow at
     300 × 210.
 
 Still unverified: Linux compositor corners, 125% / 150% scaling, and drag-out (not built
 yet).
+
+### Phone upload checks (2026-12-12)
+
+1. Click **Phone** → a sheet opens with an SVG QR code and a URL such as
+   `http://192.168.2.56:61353/u/9b2608…/`. **Observed.**
+2. Stop and start again → a new port **and** a new token. **Observed:** `60164` →
+   `61353`, different token.
+3. Open the URL in a real Chromium at 800 px → the page renders cleanly with no console
+   errors. **Observed.**
+4. Pick a real HEIC → the page reports `1 photo sent.` and the desktop list updates.
+   **Observed** with `IMG_3137.HEIC`; auto-convert produced `2026-12-12_1058`.
+5. Wrong token → `404 not found`, no file written. **Observed.**
+6. Text file renamed to `.HEIC` → `400 No HEIC photos were accepted (1 rejected).`, and
+   the temp folder kept only the real file. **Observed.**
+7. **Stop** → the old URL refuses connections (`curl` exit 7). **Observed.**
+8. Close the sheet with `×` → the server keeps running and the **Phone** button stays
+   green; reopening the sheet shows the same URL.
+
+Not yet verified on hardware: a real iPhone (Safari may transcode HEIC to JPEG, which the
+server rejects) and a real Android phone. Oversized-request and 20-photo tests were not
+run; the limits are enforced in code but not measured on a phone.
 
 ## Performance measurement
 

@@ -21,6 +21,7 @@ const KEYS = {
   saveRoot: "dropstation.saveRoot",
   overwrite: "dropstation.overwrite",
   openOnDone: "dropstation.openOnDone",
+  phoneAuto: "dropstation.phoneAuto",
 };
 
 // Everything the page remembers between clicks. Rust gets a copy of this
@@ -37,9 +38,15 @@ const state = {
   corner: "bottom-right",
   overwrite: false,
   openOnDone: false,
+  phoneAuto: true,
+  phoneOn: false,
+  phoneInfo: null,
   lastReport: null,
   menuOpen: false,
+  pendingPhone: false,
 };
+
+const phone = { timer: 0 };
 
 const el = {
   titlebar: document.getElementById("titlebar"),
@@ -55,8 +62,16 @@ const el = {
   batchPath: document.getElementById("batchPath"),
   openBatch: document.getElementById("openBatch"),
   metaBtn: document.getElementById("metaBtn"),
+  phoneBtn: document.getElementById("phoneBtn"),
   convertBtn: document.getElementById("convertBtn"),
   dropOverlay: document.getElementById("dropOverlay"),
+  phoneSheet: document.getElementById("phoneSheet"),
+  sheetClose: document.getElementById("sheetClose"),
+  qrBox: document.getElementById("qrBox"),
+  phoneUrl: document.getElementById("phoneUrl"),
+  phoneHint: document.getElementById("phoneHint"),
+  copyUrl: document.getElementById("copyUrl"),
+  stopPhone: document.getElementById("stopPhone"),
   toast: document.getElementById("toast"),
 };
 
@@ -159,6 +174,7 @@ function loadSettings() {
   state.outputRoot = load(KEYS.saveRoot, "");
   state.overwrite = loadBool(KEYS.overwrite, false);
   state.openOnDone = loadBool(KEYS.openOnDone, false);
+  state.phoneAuto = loadBool(KEYS.phoneAuto, true);
 }
 
 /* ---------- the page's own labels ---------- */
@@ -211,6 +227,8 @@ function menuState() {
     saveLabel: state.outputRoot ? displayPath(state.outputRoot) : null,
     overwrite: state.overwrite,
     openWhenDone: state.openOnDone,
+    phoneAuto: state.phoneAuto,
+    phoneOn: state.phoneOn,
     canConvert: state.inputs.length > 0 && !state.running,
     hasInputs: state.inputs.length > 0,
   };
@@ -231,6 +249,7 @@ async function openMenu() {
 function handleMenu(id) {
   if (typeof id !== "string") return;
 
+  if (id === "phone") return void togglePhone();
   if (id === "files") return void pickFiles();
   if (id === "folder") return void pickFolder();
   if (id === "convert") return void convert();
@@ -261,6 +280,11 @@ function handleMenu(id) {
     save(KEYS.openOnDone, state.openOnDone ? "1" : "0");
     toast(`Open when done ${state.openOnDone ? "on" : "off"}`);
     return;
+  }
+  if (id === "settings:phone-auto") {
+    state.phoneAuto = !state.phoneAuto;
+    save(KEYS.phoneAuto, state.phoneAuto ? "1" : "0");
+    toast(`Phone auto-convert ${state.phoneAuto ? "on" : "off"}`);
   }
 }
 
@@ -505,6 +529,7 @@ async function convert() {
     state.running = false;
     el.convertBtn.textContent = "Convert";
     updateInputUi();
+    schedulePhoneConvert();
   }
 }
 
@@ -634,11 +659,120 @@ async function openBatch() {
   }
 }
 
+/* ---------- phone ---------- */
+
+function showPhoneSheet() {
+  el.phoneSheet.classList.remove("hidden");
+}
+
+function hidePhoneSheet() {
+  el.phoneSheet.classList.add("hidden");
+}
+
+async function startPhone() {
+  if (!isTauri) {
+    toast("Run inside the desktop app", true);
+    return;
+  }
+  if (state.phoneOn) {
+    showPhoneSheet();
+    return;
+  }
+
+  el.phoneUrl.textContent = "Starting…";
+  el.phoneHint.textContent = "Same Wi-Fi. Scan or type the link.";
+  el.qrBox.innerHTML = "";
+  showPhoneSheet();
+
+  try {
+    const info = await invoke("lan_start");
+    state.phoneInfo = info;
+    state.phoneOn = true;
+    el.qrBox.innerHTML = info.qrSvg || "";
+    el.phoneUrl.textContent = info.url || "";
+    el.phoneBtn.classList.add("on");
+    toast("Phone upload ready");
+  } catch (error) {
+    state.phoneOn = false;
+    el.phoneUrl.textContent = "Could not start";
+    el.phoneHint.textContent = String(error);
+    toast(String(error), true);
+  }
+}
+
+async function stopPhone() {
+  try {
+    await invoke("lan_stop");
+  } catch (error) {
+    toast(String(error), true);
+  }
+
+  state.phoneOn = false;
+  state.phoneInfo = null;
+  el.qrBox.innerHTML = "";
+  el.phoneUrl.textContent = "";
+  el.phoneBtn.classList.remove("on");
+  hidePhoneSheet();
+  toast("Phone upload stopped");
+}
+
+async function togglePhone() {
+  if (state.phoneOn) await stopPhone();
+  else await startPhone();
+}
+
+function onPhoneButton() {
+  if (state.phoneOn) showPhoneSheet();
+  else void startPhone();
+}
+
+async function copyPhoneUrl() {
+  if (!state.phoneInfo || !state.phoneInfo.url) return;
+  try {
+    await invoke("copy_text", { text: state.phoneInfo.url });
+    toast("Link copied");
+  } catch (error) {
+    toast(String(error), true);
+  }
+}
+
+/**
+ * One upload request per photo arrives separately. Wait half a second after
+ * the last one, then convert the whole set once, not once per photo.
+ */
+function schedulePhoneConvert() {
+  if (!state.phoneAuto || !state.pendingPhone || state.running) return;
+  clearTimeout(phone.timer);
+  phone.timer = setTimeout(() => {
+    phone.timer = 0;
+    if (state.running || !state.pendingPhone) return;
+    state.pendingPhone = false;
+    void convert();
+  }, 500);
+}
+
+function onPhoneUpload(event) {
+  const paths = Array.isArray(event.payload) ? event.payload : [];
+  if (!paths.length) return;
+
+  addInputs(paths);
+  toast(`${paths.length} ${itemWord(paths.length)} from phone`);
+
+  if (state.phoneAuto) {
+    state.pendingPhone = true;
+    schedulePhoneConvert();
+  }
+}
+
 /* ---------- wiring ---------- */
 
 function wireUi() {
   el.convertBtn.addEventListener("click", () => void convert());
   el.openBatch.addEventListener("click", () => void openBatch());
+  el.sheetClose.addEventListener("click", hidePhoneSheet);
+  el.copyUrl.addEventListener("click", () => void copyPhoneUrl());
+  el.stopPhone.addEventListener("click", () => void stopPhone());
+  el.phoneBtn.addEventListener("click", onPhoneButton);
 
   el.menuBtn.addEventListener("click", () => void openMenu());
   el.metaBtn.addEventListener("click", () => void openMenu());
@@ -661,8 +795,12 @@ function wireUi() {
     } else if (key === "c") {
       event.preventDefault();
       void convert();
+    } else if (key === "p") {
+      event.preventDefault();
+      void togglePhone();
     } else if (key === "escape") {
-      clearAll();
+      if (!el.phoneSheet.classList.contains("hidden")) hidePhoneSheet();
+      else clearAll();
     }
   });
 }
@@ -695,6 +833,11 @@ async function boot() {
     await listen("menu-action", (event) => handleMenu(event.payload));
   } catch (error) {
     console.error("menu listener failed:", error);
+  }
+  try {
+    await listen("phone-upload", onPhoneUpload);
+  } catch (error) {
+    console.error("phone listener failed:", error);
   }
 
   getCurrentWebview()

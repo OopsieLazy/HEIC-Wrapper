@@ -6,7 +6,7 @@ Wi-Fi.
 
 - Native desktop app (Tauri 2 + Rust), not a web app.
 - Converts HEIC → JPEG / WebP / PNG, keeps EXIF, colour profile and file dates.
-- Phone uploads will go straight to your PC over your own Wi-Fi. No cloud, no third-party
+- Phone uploads go straight to your PC over your own Wi-Fi. No cloud, no third-party
   service.
 - Output lands in `Desktop\HEIC Converted\<timestamp>\`, never inside this repo.
 
@@ -20,7 +20,9 @@ Wi-Fi.
 connected display, converts from the same engine, and lists every file. Dragging a result
 row to the Desktop is still required by ADR-0009 before the phase is done.
 
-Phone upload (Phase 3) is next.
+**Phase 3 — phone upload, built (2026-12-12, hardware test open).** A QR code opens a
+plain page on the phone; uploads over the LAN land in a timestamped batch on the PC. A
+real iPhone/Android test and idle auto-stop are still open.
 
 Phase 1 evidence on the owner's 316-photo corpus:
 

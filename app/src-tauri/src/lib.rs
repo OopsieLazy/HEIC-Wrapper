@@ -11,6 +11,8 @@ use std::path::PathBuf;
 use tauri::menu::{CheckMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, Wry};
 
+mod lan;
+
 /// Everything the page sends for one conversion.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -251,6 +253,8 @@ struct MenuState {
     save_label: Option<String>,
     overwrite: bool,
     open_when_done: bool,
+    phone_auto: bool,
+    phone_on: bool,
     can_convert: bool,
     has_inputs: bool,
 }
@@ -271,7 +275,14 @@ fn check(
 /// submenu would be clipped by the 300 px window. A native popup can extend
 /// over the whole desktop.
 fn build_menu(window: &tauri::Window, state: &MenuState) -> tauri::Result<Menu<Wry>> {
+    let phone_label = if state.phone_on {
+        "Phone upload: on"
+    } else {
+        "Phone upload: off"
+    };
+
     // ---- top actions ----
+    let phone = MenuItem::with_id(window, "phone", phone_label, true, None::<&str>)?;
     let files = MenuItem::with_id(window, "files", "Add photos…", true, None::<&str>)?;
     let folder = MenuItem::with_id(window, "folder", "Add folder…", true, None::<&str>)?;
 
@@ -381,8 +392,18 @@ fn build_menu(window: &tauri::Window, state: &MenuState) -> tauri::Result<Menu<W
         "Open folder when done",
         state.open_when_done,
     )?;
-    let settings_menu =
-        Submenu::with_items(window, "Settings", true, &[&overwrite, &open_when_done])?;
+    let phone_auto = check(
+        window,
+        "settings:phone-auto",
+        "Convert phone sends automatically",
+        state.phone_auto,
+    )?;
+    let settings_menu = Submenu::with_items(
+        window,
+        "Settings",
+        true,
+        &[&overwrite, &open_when_done, &phone_auto],
+    )?;
 
     // ---- bottom actions ----
     let convert = MenuItem::with_id(
@@ -401,12 +422,15 @@ fn build_menu(window: &tauri::Window, state: &MenuState) -> tauri::Result<Menu<W
     )?;
     let quit = MenuItem::with_id(window, "quit", "Quit Drop Station", true, None::<&str>)?;
 
+    let after_phone = PredefinedMenuItem::separator(window)?;
     let after_inputs = PredefinedMenuItem::separator(window)?;
     let after_layout = PredefinedMenuItem::separator(window)?;
     let after_actions = PredefinedMenuItem::separator(window)?;
     let before_quit = PredefinedMenuItem::separator(window)?;
 
     let items: Vec<&dyn IsMenuItem<Wry>> = vec![
+        &phone,
+        &after_phone,
         &files,
         &folder,
         &after_inputs,
@@ -499,6 +523,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .manage(lan::LanState::default())
         .on_menu_event(|app, event| {
             let id = event.id.0.clone();
             // Quit is the one action Rust can finish on its own. Everything
@@ -523,7 +548,9 @@ pub fn run() {
             open_folder,
             copy_text,
             place_window,
-            show_menu
+            show_menu,
+            lan::lan_start,
+            lan::lan_stop
         ])
         .run(tauri::generate_context!())
         .expect("failed to run Drop Station");

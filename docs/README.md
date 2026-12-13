@@ -2,8 +2,10 @@
 
 Read in this order the first time. Each file is written in plain words.
 
-**Current phase:** Phase 1 complete (conversion engine + CLI). Phase 2 desktop shell is
-built as a 300 × 400 widget with monitor-corner placement; drag-out is still open. See
+**Current phase:** Phase 1 complete (conversion engine + CLI). Phase 2 is a **300 × 210**
+widget with a native title-bar menu and per-display/per-corner placement; drag-out is still
+open. Phase 3 phone upload is built: a token-gated LAN page, QR code, and HEIC-only uploads
+that auto-convert. Real-phone testing and idle auto-stop remain open. See
 [02-roadmap.md](02-roadmap.md) for the live status.
 
 | # | File | Purpose |
@@ -16,7 +18,7 @@ built as a 300 × 400 widget with monitor-corner placement; drag-out is still op
 | 05 | [testing](05-testing.md) | Corpus test, matrix, performance budget |
 | 06 | [security](06-security.md) | Threat model and guards |
 | 07 | [glossary](07-glossary.md) | Every term, in plain English |
-| 08 | [design](08-design.md) | The compact 1990s menu, and why it avoids AI defaults |
+| 08 | [design](08-design.md) | The 300 × 210 widget, native menu, phone sheet, and AI defaults |
 
 ## Sub-folders
 

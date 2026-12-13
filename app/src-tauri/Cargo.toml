@@ -20,3 +20,14 @@ tauri-plugin-dialog = "2"
 tauri-plugin-clipboard-manager = "2"
 serde = { version = "1", features = ["derive"] }
 heic-drop-core = { path = "../../core" }
+
+# Phone upload server. Axum 0.8 with the multipart extractor; tokio for the
+# listener, file writes and the shutdown channel.
+axum = { version = "0.8", features = ["multipart"] }
+tokio = { version = "1", features = ["net", "fs", "sync", "rt-multi-thread"] }
+
+# QR code as SVG. Only the SVG renderer is enabled; no image encoder.
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+
+# Random token that is part of the phone URL.
+rand = "0.8"

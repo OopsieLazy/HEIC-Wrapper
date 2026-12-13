@@ -26,9 +26,10 @@ heic-drop "C:\Users\you\Pictures\Photos" --format png --out "D:\Web"
 It converts a file or a whole folder, including subfolders, and writes to
 `Desktop\HEIC Converted\<timestamp>\` unless you pass `--out`.
 
-The desktop window is built (Phase 2). The phone upload server is next (Phase 3). Drag-out
-and a real-iPhone test are still open. The engine the window calls is the same one the
-terminal uses, so what you can test today is the real product.
+The desktop window is built (Phase 2), and the phone upload server is built
+(Phase 3). Drag-out and a real-iPhone test are still open. The engine the window and the
+phone both call is the same one the terminal uses, so what you can test today is the real
+product.
 
 ## Desktop: how it works now
 
@@ -74,21 +75,36 @@ Desktop\
 - Photos come out the right way up: the pixels are rotated and the EXIF orientation is
   reset to 1 so no viewer rotates them a second time.
 
-## Phone: how it is meant to work (Phase 3)
+## Phone: how it works now
 
 1. Make sure the phone and PC are on the **same Wi-Fi**.
-2. In the app, click **Receive from phone**.
-3. A **QR code** appears. Scan it with the phone camera.
-4. The phone opens a simple page: **Choose photos** → pick from the photo library.
-5. Pick a format (same three choices).
-6. Tap **Send**. The phone shows progress.
-7. The PC shows the photos arriving and converting. They go into a new timestamped
-   batch folder.
-8. Click **Stop** when finished. The receiver closes.
+2. In the app, click **Phone** in the footer (or *Phone upload* in the menu).
+3. A **QR code** and a link appear. Scan the code with the phone camera.
+4. The phone opens a plain page: **Choose photos** → pick from the photo library.
+5. The phone uploads each photo, one request at a time, and says “1 photo sent.”
+6. The PC adds them to the list. With *Settings → Convert phone sends automatically*
+   on (the default), it waits half a second for the last upload, then converts the set
+   once.
+7. Press **Stop** in the sheet when finished. The link stops responding immediately.
+
+The format and quality are the ones already selected in the desktop menu. The phone page
+has no settings of its own on purpose: one place to choose, fewer mistakes.
 
 Why a web page on the phone? Because installing a native app just to send photos is
 slower than scanning a code. The page is served by your PC, only on your Wi-Fi. It is
 not a website on the internet.
+
+### What the phone is allowed to send
+
+- Only `.heic` and `.heif` names.
+- Only files whose first bytes are a real HEIF container.
+- Up to 64 MB per photo, 96 MB per request, 20 photos per request.
+- The URL contains a random 128-bit token; a wrong token gets `404`.
+- Files wait under `%TEMP%\dropstation-uploads\<token>\` and are renamed with the same
+  safe-name rules as desktop output.
+
+The server has no route that returns a photo. It accepts uploads and serves the page;
+that is all.
 
 ## Optional: use it from outside the house (Phase 4)
 

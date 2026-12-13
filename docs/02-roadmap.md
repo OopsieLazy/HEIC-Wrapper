@@ -10,7 +10,7 @@ No phase is "90% done" — it either meets its exit criteria or it is not done.
 | **0** | Docs, ADRs, repo scaffold, legacy archive | Docs reviewed; git repo initialised; commands printed | ✅ 2026-12-10 |
 | **1** | `core/` conversion library + CLI | Corpus converts; tests green; decoder chosen by evidence | ✅ 2026-12-10 |
 | **2** | Native desktop UI | Drag folder → progress → results list; drag-out + reveal work | 🟨 shell built 2026-12-12; drag-out open |
-| **3** | Phone upload over LAN | QR → phone upload → files on PC | ⬜ |
+| **3** | Phone upload over LAN | QR → phone upload → files on PC | 🟨 built 2026-12-12; real-phone + idle auto-stop open |
 | **4** | Optional Cloudflare Tunnel | Tunnel toggle + PIN + limits; documented risks | ⬜ |
 | **5** | Packaging + Linux | Windows installer, Linux AppImage; both launch < 1 s | ⬜ |
 | **6** | Hardening audit | Security + performance review signed off | ⬜ |
@@ -90,12 +90,26 @@ Exit: owner drops a real folder, gets correct images, and can find them in one c
 
 ## Phase 3 — Phone upload
 
-- Start/stop receiver; LAN IP detection; QR code.
-- Mobile page: pick photos, choose format, upload, see per-file result.
-- Token in the URL, per-session, rotated; upload size and pixel limits.
-- Auto-stop after idle; clear firewall hint on first run.
+Built 2026-12-12:
 
-Exit: iPhone and Android both upload 10+ photos to a new timestamped batch.
+- Start/stop receiver from the title-bar menu or the `Phone` button; LAN IP detection;
+  SVG QR code.
+- Plain HTML + ES5 phone page: pick photos, upload one XHR per file, per-file result.
+- 128-bit token in the URL, rotated on every start; auto-convert after the last upload.
+- Upload limits: HEIC/HEIF only, real `ftyp`/brand check, 64 MB per file, 96 MB per
+  request, 20 files per request; names sanitised and made unique.
+- Temp upload folder under `%TEMP%\dropstation-uploads\<token>\`; files then convert to
+  the normal timestamped batch.
+
+Still open:
+
+- Real iPhone and Android hardware tests. Safari may transcode HEIC→JPEG, which the
+  server currently rejects.
+- Idle auto-stop. The server runs until `Stop` or app exit.
+- A clear firewall hint before the first `0.0.0.0` bind.
+- A CSP header on the served phone page (the desktop page also still has no CSP).
+
+Exit (unchanged): iPhone and Android both upload 10+ photos to a new timestamped batch.
 
 ## Phase 4 — Optional tunnel
 

@@ -391,6 +391,11 @@ input {
   color: var(--sel);
 }
 
+.pill.on {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
 .pill.primary {
   min-width: 70px;
   border-color: var(--sel);
@@ -413,7 +418,93 @@ input {
   color: var(--dim);
 }
 
-/* ---- small buttons ---- */
+/* ---- phone sheet ---- */
+
+.sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 28px;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 7px 8px;
+  background: var(--bg);
+}
+
+.sheet-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 20px;
+  padding: 0 1px 0 2px;
+  flex: none;
+}
+
+.sheet-title {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.sheet-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  align-items: center;
+  gap: 9px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.qr {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 104px;
+  height: 104px;
+  padding: 4px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sheet-info {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.sheet-url {
+  max-height: 40px;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.sheet-hint {
+  color: var(--dim);
+  font-size: 9px;
+}
+
+.sheet-actions {
+  display: flex;
+  gap: 4px;
+  margin-top: 2px;
+}
 
 .tiny {
   padding: 3px 7px;
@@ -429,6 +520,11 @@ input {
 .tiny:hover {
   border-color: var(--sel);
   color: var(--sel);
+}
+
+.tiny.danger:hover {
+  border-color: var(--err);
+  color: var(--err);
 }
 
 /* ---- drop overlay ---- */

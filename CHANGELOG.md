@@ -21,6 +21,10 @@ folder (Phase 2).
   **native title-bar menu** for Format, Quality, Display, Corner, Save to and
   Settings; live rows, reveal/copy/open fallbacks, and per-display/per-corner
   placement. Drag-out is still open (ADR-0009).
+- Phase 3 phone upload (`app/src-tauri/src/lan.rs`, `phone.html`): ephemeral
+  axum server with a 128-bit URL token, SVG QR code, plain HTML + ES5 phone
+  page, HEIC/HEIF validation, per-file/request/count limits, and temp uploads
+  that auto-convert (optional) into the normal timestamped batch.
 - `docs/08-design.md` records the menu-driven 300 × 210 direction and why the
   menu is native rather than HTML.
 

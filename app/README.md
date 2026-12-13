@@ -1,4 +1,4 @@
-# app/ — Tauri 2 desktop shell (Phase 2)
+# app/ — Tauri 2 desktop shell (Phases 2–3)
 
 The window is a thin shell around `core/`. It collects paths, fills a
 `ConvertOptions`, calls `heic_drop_core::convert_batch` on a blocking thread, and
@@ -17,6 +17,7 @@ menu from the page's current state on every open, so the check marks are always 
 
 | Item | What it does |
 | --- | --- |
+| `Phone upload` | starts/stops the LAN receiver |
 | `Add photos…` / `Add folder…` | native dialog |
 | `Format` | JPEG / WebP / PNG |
 | `Quality (JPEG)` | 100 / 95 / 90 / 85 / 80 |
@@ -27,10 +28,10 @@ menu from the page's current state on every open, so the check marks are always 
 | `Convert now` / `Clear list` | disabled when not applicable |
 | `Quit Drop Station` | `app.exit(0)`, handled in Rust |
 
-Item ids are stable: `files`, `folder`, `format:*`, `quality:*`, `display:*`, `corner:*`,
-`save:*`, `settings:*`, `convert`, `clear`, `quit`. Everything except `quit` is emitted to
-the page as `menu-action`; the page owns the settings and persists them in `localStorage`
-under `dropstation.*`.
+Item ids are stable: `phone`, `files`, `folder`, `format:*`, `quality:*`, `display:*`,
+`corner:*`, `save:*`, `settings:*`, `convert`, `clear`, `quit`. Everything except `quit`
+is emitted to the page as `menu-action`; the page owns the settings and persists them in
+`localStorage` under `dropstation.*`.
 
 ## Display placement
 
@@ -41,6 +42,22 @@ under `dropstation.*`.
   the taskbar and mixed-DPI displays are handled by the OS rather than assumed.
 - An unplugged display cannot strand the window: Rust clamps an out-of-range index, and
   the page resets the saved index after placement.
+
+## Phone upload
+
+`src-tauri/src/lan.rs` is an axum server on an ephemeral `0.0.0.0` port:
+
+- 128-bit random token in the URL path, `/u/<token>/`, regenerated with a new port each
+  time the server starts.
+- `src-tauri/src/phone.html` is the plain HTML + ES5 phone page. It is compiled into the
+  binary with `include_str!` and sends one XHR per file to a relative `upload` URL.
+- Uploads are HEIC/HEIF only, with a real `ftyp`/brand check, 64 MB per file, 96 MB per
+  request, and 20 files per request.
+- Files land under `%TEMP%\dropstation-uploads\<token>\`, written as `.part` then renamed.
+- The server emits `phone-upload` with the saved paths; the page adds them to the list
+  and, if auto-convert is on, converts the set once after a 500 ms quiet period.
+- `Stop` drops the shutdown sender and the listener closes. Closing the sheet only hides
+  it; the server keeps running.
 
 ## Layout
 
@@ -53,14 +70,16 @@ app/
 │  ├─ main.js             UI: menu actions, list, placement, conversion, phone
 │  └─ styles.css          widget styling: rounded panel, amber accent, system sans
 └─ src-tauri/
-   ├─ Cargo.toml          tauri, dialog, clipboard
+   ├─ Cargo.toml          tauri, dialog, clipboard, axum, tokio, qrcode, rand
    ├─ build.rs
    ├─ tauri.conf.json     window size, transparency, bundle id, icons
    ├─ capabilities/       main window may use core + dialog only
    └─ src/
       ├─ main.rs          process entry
-      └─ lib.rs           commands: convert, place_window, reveal, open_folder,
-                          copy_text, show_menu; native menu builder
+      ├─ lib.rs           commands: convert, place_window, reveal, open_folder,
+      │                   copy_text, show_menu; native menu builder
+      ├─ lan.rs           phone server, upload validation, QR code
+      └─ phone.html       phone page (plain HTML + ES5)
 ```
 
 Drag-out (`dnd.rs`) from the original plan is still open and blocks the Phase 2 exit
@@ -95,5 +114,6 @@ recompiling Rust.
 
 - The UI never touches the filesystem; it calls Rust commands.
 - No analytics, no remote fonts, no third-party scripts.
+- The phone server never returns a file and never logs the token.
 - Drag-out to the desktop is still required before Phase 2 is "done"
   (ADR-0009); the current pass ships the list plus reveal/open/copy.
