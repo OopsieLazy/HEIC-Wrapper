@@ -15,7 +15,7 @@
         "label": "main",
         "title": "Drop Station",
         "width": 300,
-        "height": 400,
+        "height": 210,
         "resizable": false,
         "maximizable": false,
         "minimizable": true,

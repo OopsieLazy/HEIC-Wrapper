@@ -8,7 +8,8 @@ use heic_drop_core::paths;
 use heic_drop_core::{BatchReport, ConvertOptions, FileOutcome, OutputFormat, Status};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
-use tauri::{AppHandle, Emitter, Manager, PhysicalPosition};
+use tauri::menu::{CheckMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, Wry};
 
 /// Everything the page sends for one conversion.
 #[derive(Debug, Deserialize)]
@@ -233,6 +234,209 @@ fn copy_text(app: AppHandle, text: String) -> Result<(), String> {
         .map_err(|error| error.to_string())
 }
 
+/// The settings the page sends when it opens the title-bar menu.
+///
+/// The menu is rebuilt on every open. That keeps check marks honest without
+/// keeping a second copy of the settings inside Rust: the page owns them, and
+/// localStorage is the only store.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct MenuState {
+    format: String,
+    quality: u8,
+    display: usize,
+    displays: usize,
+    corner: String,
+    save_default: bool,
+    save_label: Option<String>,
+    overwrite: bool,
+    open_when_done: bool,
+    can_convert: bool,
+    has_inputs: bool,
+}
+
+/// One checked item in a submenu.
+fn check(
+    window: &tauri::Window,
+    id: &str,
+    text: &str,
+    checked: bool,
+) -> tauri::Result<CheckMenuItem<Wry>> {
+    CheckMenuItem::with_id(window, id, text, true, checked, None::<&str>)
+}
+
+/// Build the native popup menu from the page's current state.
+///
+/// It is native on purpose. A DOM menu cannot draw outside the webview, so a
+/// submenu would be clipped by the 300 px window. A native popup can extend
+/// over the whole desktop.
+fn build_menu(window: &tauri::Window, state: &MenuState) -> tauri::Result<Menu<Wry>> {
+    // ---- top actions ----
+    let files = MenuItem::with_id(window, "files", "Add photos…", true, None::<&str>)?;
+    let folder = MenuItem::with_id(window, "folder", "Add folder…", true, None::<&str>)?;
+
+    // ---- format ----
+    let formats = [
+        check(window, "format:jpeg", "JPEG", state.format == "jpeg")?,
+        check(window, "format:webp", "WebP", state.format == "webp")?,
+        check(window, "format:png", "PNG", state.format == "png")?,
+    ];
+    let format_menu = Submenu::with_items(
+        window,
+        "Format",
+        true,
+        &[&formats[0], &formats[1], &formats[2]],
+    )?;
+
+    // ---- quality ----
+    let values = [100u8, 95, 90, 85, 80];
+    let mut qualities = Vec::new();
+    for value in values {
+        qualities.push(check(
+            window,
+            &format!("quality:{value}"),
+            &value.to_string(),
+            state.quality == value,
+        )?);
+    }
+    let quality_refs: Vec<&dyn IsMenuItem<Wry>> = qualities
+        .iter()
+        .map(|item| item as &dyn IsMenuItem<Wry>)
+        .collect();
+    let quality_menu = Submenu::with_items(window, "Quality (JPEG)", true, &quality_refs)?;
+
+    // ---- display ----
+    let count = state.displays.clamp(1, 8);
+    let mut displays = Vec::new();
+    for index in 0..count {
+        displays.push(check(
+            window,
+            &format!("display:{index}"),
+            &format!("Display {}", index + 1),
+            state.display == index,
+        )?);
+    }
+    let display_refs: Vec<&dyn IsMenuItem<Wry>> = displays
+        .iter()
+        .map(|item| item as &dyn IsMenuItem<Wry>)
+        .collect();
+    let display_menu = Submenu::with_items(window, "Display", true, &display_refs)?;
+
+    // ---- corner ----
+    let corners = [
+        ("bottom-right", "Bottom right"),
+        ("bottom-left", "Bottom left"),
+        ("top-right", "Top right"),
+        ("top-left", "Top left"),
+    ];
+    let mut corner_items = Vec::new();
+    for (id, label) in corners {
+        corner_items.push(check(
+            window,
+            &format!("corner:{id}"),
+            label,
+            state.corner == id,
+        )?);
+    }
+    let corner_refs: Vec<&dyn IsMenuItem<Wry>> = corner_items
+        .iter()
+        .map(|item| item as &dyn IsMenuItem<Wry>)
+        .collect();
+    let corner_menu = Submenu::with_items(window, "Corner", true, &corner_refs)?;
+
+    // ---- save location ----
+    let save_default = check(
+        window,
+        "save:default",
+        "Desktop / HEIC Converted",
+        state.save_default,
+    )?;
+    let save_choose =
+        MenuItem::with_id(window, "save:choose", "Choose folder…", true, None::<&str>)?;
+    let save_custom = match &state.save_label {
+        Some(label) => Some(check(
+            window,
+            "save:custom",
+            &format!("Current: {label}"),
+            !state.save_default,
+        )?),
+        None => None,
+    };
+    let mut save_refs: Vec<&dyn IsMenuItem<Wry>> = vec![&save_default, &save_choose];
+    if let Some(item) = &save_custom {
+        save_refs.insert(1, item);
+    }
+    let save_menu = Submenu::with_items(window, "Save to", true, &save_refs)?;
+
+    // ---- settings ----
+    let overwrite = check(
+        window,
+        "settings:overwrite",
+        "Overwrite existing files",
+        state.overwrite,
+    )?;
+    let open_when_done = check(
+        window,
+        "settings:open",
+        "Open folder when done",
+        state.open_when_done,
+    )?;
+    let settings_menu =
+        Submenu::with_items(window, "Settings", true, &[&overwrite, &open_when_done])?;
+
+    // ---- bottom actions ----
+    let convert = MenuItem::with_id(
+        window,
+        "convert",
+        "Convert now",
+        state.can_convert,
+        None::<&str>,
+    )?;
+    let clear = MenuItem::with_id(
+        window,
+        "clear",
+        "Clear list",
+        state.has_inputs,
+        None::<&str>,
+    )?;
+    let quit = MenuItem::with_id(window, "quit", "Quit Drop Station", true, None::<&str>)?;
+
+    let after_inputs = PredefinedMenuItem::separator(window)?;
+    let after_layout = PredefinedMenuItem::separator(window)?;
+    let after_actions = PredefinedMenuItem::separator(window)?;
+    let before_quit = PredefinedMenuItem::separator(window)?;
+
+    let items: Vec<&dyn IsMenuItem<Wry>> = vec![
+        &files,
+        &folder,
+        &after_inputs,
+        &format_menu,
+        &quality_menu,
+        &after_layout,
+        &display_menu,
+        &corner_menu,
+        &save_menu,
+        &settings_menu,
+        &after_actions,
+        &convert,
+        &clear,
+        &before_quit,
+        &quit,
+    ];
+
+    Menu::with_items(window, &items)
+}
+
+/// Show the native menu at the cursor.
+///
+/// The page calls this from a `contextmenu` handler on the title bar, from the
+/// `⋮` button, and from the footer summary button.
+#[tauri::command]
+fn show_menu(window: tauri::Window, state: MenuState) -> Result<(), String> {
+    let menu = build_menu(&window, &state).map_err(|error| error.to_string())?;
+    window.popup_menu(&menu).map_err(|error| error.to_string())
+}
+
 /// Gap between the window and the screen edge, in logical pixels.
 const SCREEN_MARGIN: f64 = 16.0;
 
@@ -295,6 +499,16 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .on_menu_event(|app, event| {
+            let id = event.id.0.clone();
+            // Quit is the one action Rust can finish on its own. Everything
+            // else belongs to the page, which owns the settings and the list.
+            if id == "quit" {
+                app.exit(0);
+                return;
+            }
+            let _ = app.emit("menu-action", id);
+        })
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {
                 let _ = place_on_monitor(&window, 0, "bottom-right");
@@ -308,7 +522,8 @@ pub fn run() {
             reveal,
             open_folder,
             copy_text,
-            place_window
+            place_window,
+            show_menu
         ])
         .run(tauri::generate_context!())
         .expect("failed to run Drop Station");

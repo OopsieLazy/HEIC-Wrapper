@@ -77,12 +77,14 @@ Exit criteria:
 - "Show in folder", "Open folder", "Copy path" — always present as fallbacks.
 - Drag-out must be tested on Windows **and** Linux before this phase closes. If a platform
   cannot support it, the limitation is documented and the fallbacks still work.
-- Remember last format and window size.
-- Opens as a 300 × 400 borderless widget in the bottom-right corner of a chosen monitor;
-  the `Screen` row (or `M`) moves it between displays and remembers the choice.
-- Shell status (2026-12-12): the menu, format/quality rows, progress, log, reveal/copy/
-  open fallbacks, and monitor placement work on Windows. Drag-out is not in the build yet.
-  Design record: [08-design.md](08-design.md).
+- Remember last format and the window size.
+- Opens as a **300 × 210** borderless widget in any corner of any connected display.
+  Format, Quality, Save to, Display, Corner, and Settings live in a native title-bar
+  right-click menu; Display and Corner move the window immediately and the choice is
+  remembered.
+- Shell status (2026-12-12): the native menu, format/quality choice, progress, list,
+  reveal/copy/open fallbacks, and per-display/per-corner placement work on Windows.
+  Drag-out is not in the build yet. Design record: [08-design.md](08-design.md).
 
 Exit: owner drops a real folder, gets correct images, and can find them in one click.
 

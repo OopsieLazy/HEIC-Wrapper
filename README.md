@@ -6,7 +6,8 @@ Wi-Fi.
 
 - Native desktop app (Tauri 2 + Rust), not a web app.
 - Converts HEIC → JPEG / WebP / PNG, keeps EXIF, colour profile and file dates.
-- Phone uploads will go straight to your PC. No cloud, no third-party service.
+- Phone uploads will go straight to your PC over your own Wi-Fi. No cloud, no third-party
+  service.
 - Output lands in `Desktop\HEIC Converted\<timestamp>\`, never inside this repo.
 
 ## Status
@@ -15,9 +16,11 @@ Wi-Fi.
 `heic-drop` CLI convert real photos today.
 
 **Phase 2 — desktop shell, built (2026-12-12, drag-out still open).** `app/` is a
-300 × 400 borderless widget that opens bottom-right of a chosen monitor, converts from
-the same engine, and lists every file. Dragging a result row to the Desktop is still
-required by ADR-0009 before the phase is done. Phone upload (Phase 3) is next.
+300 × 210 borderless widget with a native title-bar menu. It opens in any corner of any
+connected display, converts from the same engine, and lists every file. Dragging a result
+row to the Desktop is still required by ADR-0009 before the phase is done.
+
+Phone upload (Phase 3) is next.
 
 Phase 1 evidence on the owner's 316-photo corpus:
 
@@ -92,9 +95,9 @@ cd app && npm run tauri dev      # development window
 cd app && npm run tauri build    # installer
 ```
 
-It opens in the bottom-right corner of display 1. Use the `Screen` row (or `M`) to move
-it to another monitor; the choice is remembered. Window size is fixed at 300 × 400 and
-the frame is borderless by design (see [docs/08-design.md](docs/08-design.md)).
+It opens in the bottom-right corner of display 1. Right-click the title bar (or click
+`⋮`) for Format, Quality, Display, Corner, Save to and Settings. Window size is fixed at
+300 × 210 and the frame is borderless by design (see [docs/08-design.md](docs/08-design.md)).
 
 ## Licence
 

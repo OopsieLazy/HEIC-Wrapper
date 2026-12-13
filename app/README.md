@@ -5,45 +5,67 @@ The window is a thin shell around `core/`. It collects paths, fills a
 streams one progress event per finished file back to the page. No conversion
 logic lives here.
 
-The window is a fixed **300 × 400 borderless widget**: a 16 px rounded panel, near-black
-surface, one flat amber accent, compact rows and small controls. No gradients, no glow.
-It opens in the bottom-right corner of a chosen monitor. The direction and the research
-behind it are in [docs/08-design.md](../docs/08-design.md).
+The window is a fixed **300 × 210 borderless widget**: a 16 px rounded panel, near-black
+surface, one flat amber accent, and no gradients or glow. Every setting lives in a
+**native title-bar menu**, so the body stays a drop target and result list. The direction
+and the research behind it are in [docs/08-design.md](../docs/08-design.md).
 
-## Screen placement
+## The title-bar menu
+
+Right-click the title bar, click `⋮`, or click the footer meta label. Rust rebuilds the
+menu from the page's current state on every open, so the check marks are always true.
+
+| Item | What it does |
+| --- | --- |
+| `Add photos…` / `Add folder…` | native dialog |
+| `Format` | JPEG / WebP / PNG |
+| `Quality (JPEG)` | 100 / 95 / 90 / 85 / 80 |
+| `Display` | one entry per connected monitor |
+| `Corner` | bottom-right / bottom-left / top-right / top-left |
+| `Save to` | Desktop default, `Choose folder…`, current custom root |
+| `Settings` | overwrite, open when done, auto-convert phone sends |
+| `Convert now` / `Clear list` | disabled when not applicable |
+| `Quit Drop Station` | `app.exit(0)`, handled in Rust |
+
+Item ids are stable: `files`, `folder`, `format:*`, `quality:*`, `display:*`, `corner:*`,
+`save:*`, `settings:*`, `convert`, `clear`, `quit`. Everything except `quit` is emitted to
+the page as `menu-action`; the page owns the settings and persists them in `localStorage`
+under `dropstation.*`.
+
+## Display placement
 
 - Rust places the window bottom-right of display 1 at startup (`place_on_monitor` in
-  `src-tauri/src/lib.rs`), 16 logical px from the screen edges.
-- The `Screen` row (click, `←`/`→`, or `M`) cycles connected displays and moves the
-  window immediately.
-- The choice is stored in `localStorage` as `dropstation.screen`; an unplugged display
-  falls back to the first one because the Rust side clamps the index.
+  `src-tauri/src/lib.rs`), 16 logical px from the work-area edges.
+- `Display` and `Corner` move it immediately and the choice is remembered.
 - Coordinates use the monitor's **work area** and scale factor, so the panel sits above
   the taskbar and mixed-DPI displays are handled by the OS rather than assumed.
+- An unplugged display cannot strand the window: Rust clamps an out-of-range index, and
+  the page resets the saved index after placement.
 
 ## Layout
 
 ```
 app/
 ├─ package.json           npm scripts: dev, build, tauri
-├─ index.html             single window
+├─ index.html             single window: title bar, drop/list, footer, phone sheet
 ├─ vite.config.js         fixed port 1420, Rust excluded from the watcher
 ├─ src/
-│  ├─ main.js             UI: menu, drop target, progress, results, screen picker
+│  ├─ main.js             UI: menu actions, list, placement, conversion, phone
 │  └─ styles.css          widget styling: rounded panel, amber accent, system sans
 └─ src-tauri/
-   ├─ Cargo.toml
+   ├─ Cargo.toml          tauri, dialog, clipboard
    ├─ build.rs
    ├─ tauri.conf.json     window size, transparency, bundle id, icons
    ├─ capabilities/       main window may use core + dialog only
    └─ src/
       ├─ main.rs          process entry
-      └─ lib.rs           commands: convert, place_window, reveal, open_folder, copy_text
+      └─ lib.rs           commands: convert, place_window, reveal, open_folder,
+                          copy_text, show_menu; native menu builder
 ```
 
-`server.rs` and `dnd.rs` from the original plan land in Phase 3 and the
-drag-out follow-up. Until then the results list offers **Show**, **Copy path**
-and **Open folder** as the fallbacks ADR-0009 requires.
+Drag-out (`dnd.rs`) from the original plan is still open and blocks the Phase 2 exit
+(ADR-0009). Until then the results list offers **S** (show), **C** (copy path) and
+**Open** as the required fallbacks.
 
 ## Prerequisites on this machine (verified 2026-12-11)
 
@@ -62,6 +84,7 @@ cd app
 npm install
 npm run tauri dev      # development window with hot reload
 npm run tauri build    # installer
+npm run build          # front-end build only
 ```
 
 Vite serves the page on <http://localhost:1420>; the Tauri CLI starts it and
@@ -72,7 +95,5 @@ recompiling Rust.
 
 - The UI never touches the filesystem; it calls Rust commands.
 - No analytics, no remote fonts, no third-party scripts.
-- The window closes the server when it closes (no orphan listener) — applies
-  once Phase 3 adds the receiver.
 - Drag-out to the desktop is still required before Phase 2 is "done"
   (ADR-0009); the current pass ships the list plus reveal/open/copy.

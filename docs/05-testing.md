@@ -119,18 +119,25 @@ PowerShell runs used for the evidence above:
 
 Run inside `app/` on Windows:
 
-1. `npm run tauri dev` → a 300 × 400 rounded panel opens bottom-right of display 1.
-2. Click **Screen**, press `←`/`→` on that row, and press `M` → the panel moves to the
-   other display; relaunching returns to the last display chosen.
-3. Drag a folder of HEIC files onto the panel → the drop overlay appears, then the item
+1. `npm run tauri dev` → a 300 × 210 rounded panel opens in the bottom-right of
+   display 1. **Observed:** 300 × 210 at `1604,814`.
+2. Right-click the title bar, click `⋮`, or click the footer meta label → the native
+   menu opens with Format, Quality, Display, Corner, Save to, Settings, Convert, Clear,
+   Quit. **Observed:** all items and submenus.
+3. Change Display and Corner → the panel moves to that display and corner; the choice
+   survives a restart. **Observed:** display 1 top-left `16,16`; display 3 top-left
+   `-1350,165`; top-right `-316,165`; bottom-left `-1350,651`; bottom-right `-316,651`.
+4. Change Quality to 90 → the footer reads `JPEG · 90 · n`. Toggle each Settings item →
+   the check mark follows. **Observed.**
+5. Drag a folder of HEIC files onto the panel → the drop overlay appears, then the item
    count appears.
-4. Press **Convert** → the progress bar fills, rows appear live, the footer shows the
-   batch folder, and **Open** opens it in Explorer.
-5. Click **S** → Explorer selects the file; click **C** → the path is on the clipboard.
-6. Press `Esc` → the selection and log clear.
-7. Drag the title strip → the window moves; `–` minimizes; `×` closes.
-8. Browser preview at <http://localhost:1420> → no console errors, no horizontal
-   overflow at 300 × 400.
+6. Press **Convert** → live rows appear, the footer shows the batch folder, and **Open**
+   opens it in Explorer. **Observed:** `2026-12-12_1058` with two JPEGs at ~4.0 MB.
+7. Click **S** → Explorer selects the file; click **C** → the path is on the clipboard.
+8. Press `Esc` → the list clears.
+9. Drag the title strip → the window moves; `–` minimizes; `×` closes.
+10. Browser preview at <http://localhost:1420> → no console errors, no overflow at
+    300 × 210.
 
 Still unverified: Linux compositor corners, 125% / 150% scaling, and drag-out (not built
 yet).

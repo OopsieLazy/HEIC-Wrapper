@@ -7,91 +7,42 @@
   </head>
   <body>
     <div id="app">
-      <header class="titlebar">
-        <div class="brand" data-tauri-drag-region>
-          <span class="logo" aria-hidden="true"></span>
-          <span class="name">Drop Station</span>
-        </div>
+      <header class="titlebar" id="titlebar" title="Right-click for options">
+        <button id="menuBtn" class="menu-btn" type="button" title="Menu" aria-label="Open menu">⋮</button>
+        <span class="brand" data-tauri-drag-region>Drop Station</span>
         <span class="grow" data-tauri-drag-region></span>
         <button id="minBtn" class="winbtn" type="button" title="Minimize" aria-label="Minimize">–</button>
         <button id="closeBtn" class="winbtn close" type="button" title="Close" aria-label="Close">×</button>
       </header>
 
-      <nav class="menu" id="menu" aria-label="Conversion menu">
-        <button class="item" data-action="files" type="button">
-          <span class="label">Photos</span>
-          <span class="val"><span class="keys">F</span></span>
-        </button>
-
-        <button class="item" data-action="folder" type="button">
-          <span class="label">Folder</span>
-          <span class="val"><span class="keys">D</span></span>
-        </button>
-
-        <div class="item" data-action="format" role="group" aria-label="Output format">
-          <span class="label">Format</span>
-          <span class="val formats" id="formatGroup">
-            <button class="opt active" data-format="jpeg" type="button">JPEG</button>
-            <button class="opt" data-format="webp" type="button">WEBP</button>
-            <button class="opt" data-format="png" type="button">PNG</button>
-          </span>
+      <main class="body">
+        <div class="prompt" id="prompt">
+          <span class="prompt-mark" aria-hidden="true"></span>
+          <span class="prompt-title">Drop HEIC</span>
+          <span class="prompt-hint">or right-click for options</span>
         </div>
 
-        <div class="item" data-action="quality" id="qualityItem">
-          <span class="label">Quality</span>
-          <span class="val">
-            <input
-              class="range"
-              id="qualityRange"
-              type="range"
-              min="60"
-              max="100"
-              step="1"
-              value="95"
-              aria-label="JPEG quality"
-            />
-            <span class="num" id="qualityValue">95</span>
-            <span class="lossless hidden" id="qualityLossless">Lossless</span>
-          </span>
-        </div>
+        <section class="results hidden" id="results" aria-live="polite">
+          <div class="rhead">
+            <span class="rstatus" id="statusText">Ready</span>
+            <span class="rsummary" id="summary">No results</span>
+          </div>
+          <div class="list" id="list"></div>
+          <div class="rfoot hidden" id="resultFoot">
+            <span class="rpath" id="batchPath"></span>
+            <button id="openBatch" class="tiny" type="button" title="Open the batch folder">Open</button>
+          </div>
+        </section>
+      </main>
 
-        <button class="item" data-action="output" type="button">
-          <span class="label">Save to</span>
-          <span class="val path" id="outputPath">Desktop\HEIC Converted</span>
-        </button>
+      <footer class="bar">
+        <button id="metaBtn" class="meta" type="button" title="Format, quality, count">JPEG · 95 · 0</button>
+        <span class="grow"></span>
+        <button id="convertBtn" class="pill primary" type="button" disabled>Convert</button>
+      </footer>
 
-        <button class="item" data-action="screen" type="button">
-          <span class="label">Screen</span>
-          <span class="val"><span class="screen" id="screenValue">Display 1</span></span>
-        </button>
-
-        <button class="item primary" data-action="convert" type="button">
-          <span class="label">Convert</span>
-          <span class="val count" id="convertValue">0 items</span>
-        </button>
-      </nav>
-
-      <div class="progress hidden" id="progressWrap">
-        <span class="ptrack"><span class="pfill" id="progressFill"></span></span>
-        <span class="pnum" id="progressLabel">0/0</span>
-      </div>
-
-      <section class="panel" aria-live="polite">
-        <header class="panel-head">
-          <span id="statusText">Ready</span>
-          <span id="summary">No results</span>
-        </header>
-        <div class="list" id="list">
-          <div class="line dim">Drop HEIC files or press F.</div>
-        </div>
-        <footer class="panel-foot hidden" id="logFoot">
-          <span id="batchPath" class="path"></span>
-          <button id="openBatch" class="tiny" type="button" title="Open the batch folder">Open</button>
-        </footer>
-      </section>
-
-      <div id="dropOverlay" class="drop-overlay hidden">
-        <div class="drop-frame">Drop HEIC here<small>files or a folder</small></div>
+      <div id="dropOverlay" class="drop-overlay hidden" aria-hidden="true">
+        <span>Drop HEIC</span>
       </div>
 
       <div id="toast" class="toast" role="status"></div>
