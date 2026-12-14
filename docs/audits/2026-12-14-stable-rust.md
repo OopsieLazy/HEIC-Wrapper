@@ -41,10 +41,13 @@ makes the four-byte pixel shape explicit to the compiler.
 - `cargo clippy --manifest-path core/Cargo.toml --all-targets -- -D warnings`: clean on
   local Rust 1.96.
 - App tests and Clippy: clean.
-- GitHub Actions on PR #1: rerun after pushing this fix; the hosted stable compiler is
-  newer than the local compiler that was available for this pass.
+- GitHub Actions on PR #1: the Windows and Ubuntu Rust jobs pass on the hosted stable
+  compiler. The security job fails because Dependency Graph is disabled for this repository;
+  the owner must enable it in repository settings. The guardrail job fails until the owner
+  reviews the guarded files and adds `guardrails-reviewed`.
 
 ## Residual items
 
-PR #1 also requires the owner to review guarded files and add the `guardrails-reviewed`
-label. That is an owner gate, not a code finding. Real-phone upload (A2) remains open.
+PR #1 requires the owner to enable Dependency Graph, review guarded files and add the
+`guardrails-reviewed` label. Those are repository-owner actions, not code findings.
+Real-phone upload (A2) remains open.

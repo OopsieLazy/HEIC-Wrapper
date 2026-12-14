@@ -80,7 +80,9 @@ Closes: n/a (Phase 3 refinement)
 - [x] CI compatibility follow-up: `core` has 17 passing tests, and current local
       `cargo clippy --all-targets -- -D warnings` passes after replacing deprecated APIs.
 - [x] App tests and Clippy: clean.
-- [ ] GitHub Actions on hosted stable: rerun pending after this push.
+- [x] GitHub Actions on hosted stable: Rust Windows and Ubuntu pass; PR-title passes.
+- [ ] Security job: blocked because repository Dependency Graph is disabled.
+- [ ] Guardrail job: owner must review the guarded files and add `guardrails-reviewed`.
 - [x] Sheet: `http://nottco.local/` (port 80 free), QR renders, Copy works, IP fallback
       `http://192.168.2.56/` shown
 - [x] `Resolve-DnsName nottco.local` -> `A 192.168.2.56`
