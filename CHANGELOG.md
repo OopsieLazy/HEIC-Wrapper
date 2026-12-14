@@ -31,6 +31,12 @@ folder (Phase 2).
 - `docs/08-design.md` records the menu-driven 300 × 210 direction and why the
   menu is native rather than HTML.
 
+### Fixed
+
+- Keep the core crate clean under current stable Rust: copy modification times with
+  `std::fs::FileTimes` instead of deprecated `filetime` calls, and split RGBA pixels with
+  `slice::as_chunks` to satisfy the newer Clippy lint.
+
 ### Changed
 
 - `CLAUDE.md` now records the owner's code voice, the PR workflow, and the rule

@@ -11,3 +11,5 @@ the same Wi-Fi can type a short name instead of an IP, port and token.
 - Show the IP URL as a fallback when the phone cannot resolve .local
 - Withdraw the mDNS record on Stop with the listener
 - ADR-0011, Phase 3 audit addendum (B1/B2), code notes and docs updated
+- Keep current stable Rust CI clean: use std::fs for copied file times and fixed-size
+  RGBA chunks; add a regression test for modified-time preservation

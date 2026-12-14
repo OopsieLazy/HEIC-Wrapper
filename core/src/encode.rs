@@ -105,7 +105,9 @@ fn lossless_pixels<'a>(
 /// Drop every fourth byte (alpha) from an RGBA buffer.
 fn to_rgb(rgba: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(rgba.len() / 4 * 3);
-    for pixel in rgba.chunks_exact(4) {
+    let (pixels, remainder) = rgba.as_chunks::<4>();
+    debug_assert!(remainder.is_empty());
+    for pixel in pixels {
         out.extend_from_slice(&pixel[..3]);
     }
     out

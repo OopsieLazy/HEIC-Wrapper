@@ -19,6 +19,8 @@
 - Show the IP URL as a fallback under the name when they differ, because some Android
   versions and browsers do not resolve `.local`.
 - Withdraw the mDNS record on `Stop`, together with closing the listener.
+- Keep the core checks green on current stable Rust: use standard-library file timestamps
+  and the current Clippy-recommended fixed-size RGBA chunking.
 - Update the security model, architecture, implementation, design, testing, READMEs,
   code notes, changelog, and add ADR-0011 plus a Phase 3 audit addendum.
 
@@ -67,6 +69,7 @@ Closes: n/a (Phase 3 refinement)
 - Audit: [2026-12-12-phase-3-friendly-url.md](../audits/2026-12-12-phase-3-friendly-url.md).
   B1 (open uploads) is accepted with caps; B2 (mDNS spoofing) is accepted; B5 (firewall)
   and A1/A3 stay open.
+- Current-stable CI follow-up: [2026-12-14-stable-rust.md](../audits/2026-12-14-stable-rust.md).
 
 ## Testing
 
@@ -74,6 +77,10 @@ Closes: n/a (Phase 3 refinement)
 - [x] `cd app/src-tauri && cargo fmt --check`: clean
 - [x] `cd app/src-tauri && cargo clippy --all-targets -- -D warnings`: clean
 - [x] `cd app/src-tauri && cargo check`: clean
+- [x] CI compatibility follow-up: `core` has 17 passing tests, and current local
+      `cargo clippy --all-targets -- -D warnings` passes after replacing deprecated APIs.
+- [x] App tests and Clippy: clean.
+- [ ] GitHub Actions on hosted stable: rerun pending after this push.
 - [x] Sheet: `http://nottco.local/` (port 80 free), QR renders, Copy works, IP fallback
       `http://192.168.2.56/` shown
 - [x] `Resolve-DnsName nottco.local` -> `A 192.168.2.56`
@@ -127,11 +134,14 @@ Guardrail files touched: `CHANGELOG.md`, `SECURITY.md`, `CLAUDE.md`,
 
 - `app/src-tauri/src/lan.rs`, `app/src-tauri/src/phone.html`
 - `app/src-tauri/Cargo.toml`, `app/src-tauri/Cargo.lock`
+- `core/Cargo.toml`, `core/Cargo.lock`, `core/src/meta.rs`, `core/src/encode.rs`
 - `app/src/main.js`, `app/README.md`
 - `docs/adr/0011-friendly-lan-name.md`, `docs/adr/README.md`,
   `docs/adr/0003-phone-transfer.md`, `docs/adr/0007-security-model.md`
 - `docs/audits/2026-12-12-phase-3-friendly-url.md`, `docs/audits/README.md`
+- `docs/audits/2026-12-14-stable-rust.md`
 - `docs/code/app-lan.md`, `docs/code/app-phone-page.md`, `docs/code/README.md`
+- `docs/code/core-meta.md`, `docs/code/core-encode.md`
 - `docs/pr/0005-friendly-phone-url.md`, `docs/pr/0005-friendly-phone-url.merge.txt`,
   `docs/pr/README.md`
 - `CHANGELOG.md`, `SECURITY.md`, `CLAUDE.md`, `.github/pull_request_template.md`
