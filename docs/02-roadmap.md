@@ -10,7 +10,7 @@ No phase is "90% done" — it either meets its exit criteria or it is not done.
 | **0** | Docs, ADRs, repo scaffold, legacy archive | Docs reviewed; git repo initialised; commands printed | ✅ 2026-12-10 |
 | **1** | `core/` conversion library + CLI | Corpus converts; tests green; decoder chosen by evidence | ✅ 2026-12-10 |
 | **2** | Native desktop UI | Drag folder → progress → results list; drag-out + reveal work | 🟨 shell built 2026-12-12; drag-out open |
-| **3** | Phone upload over LAN | QR → phone upload → files on PC | 🟨 built 2026-12-12; real-phone + idle auto-stop open |
+| **3** | Phone upload over LAN | QR → phone upload → files on PC | 🟨 built 2026-12-12; real-phone test open |
 | **4** | Optional Cloudflare Tunnel | Tunnel toggle + PIN + limits; documented risks | ⬜ |
 | **5** | Packaging + Linux | Windows installer, Linux AppImage; both launch < 1 s | ⬜ |
 | **6** | Hardening audit | Security + performance review signed off | ⬜ |
@@ -102,7 +102,12 @@ Built 2026-12-12:
 - Upload limits: HEIC/HEIF only, real `ftyp`/brand check, 64 MB per file, 96 MB per
   request, 20 files per request, 200 files / 2 GB per run; names sanitised and unique.
 - Temp upload folder under `%TEMP%\dropstation-uploads\<run>\`; files then convert to
-  the normal timestamped batch.
+  the normal timestamped batch. The current run is removed on a clean exit, and folders
+  older than 24 hours are swept on the next start.
+- Idle auto-stop after ten minutes without a request; the listener and the mDNS name are
+  withdrawn and the page turns the **Phone** button off.
+- Green half-diamond app icon: the lower half of the diamond is a rounded downward
+  triangle folded into origami facets with crease lines; no lettering or separate arrow.
 
 Still open:
 
@@ -110,7 +115,6 @@ Still open:
   server currently rejects.
 - Android versions before 12 may not resolve `.local`; confirm the IP fallback works
   there.
-- Idle auto-stop. The server runs until `Stop` or app exit.
 - A clear firewall hint before the first `0.0.0.0` bind.
 - A CSP header on the served phone page (the desktop page also still has no CSP).
 

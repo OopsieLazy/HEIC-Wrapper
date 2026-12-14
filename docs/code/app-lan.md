@@ -28,6 +28,9 @@ was removed: it added friction without adding a capability the server exposes.
 | `MAX_FILES` | 20 | one phone picker session, bounded |
 | `MAX_SESSION_FILES` | 200 | a single server run cannot be filled forever |
 | `MAX_SESSION_BYTES` | 2 GiB | the disk cap for one run, in bytes |
+| `IDLE_LIMIT` | 10 min | a forgotten receiver stops itself |
+| `IDLE_CHECK` | 30 s | how often the watchdog wakes; cheap and quick enough |
+| `STALE_AFTER` | 24 h | abandoned run folders are swept on a later start |
 | `PHONE_HOST` | `"nottco.local."` | the mDNS name; the trailing dot is the DNS root |
 | `PHONE_SERVICE` | `"_http._tcp.local."` | lets mDNS browsers *discover* the service too |
 | `PHONE_INSTANCE` | `"Drop Station"` | the label shown in those browsers |
@@ -51,29 +54,33 @@ What the page needs to draw the sheet:
 
 `Serialize` + camelCase means JS receives `qrSvg`, not `qr_svg`.
 
-### `Server`, `LanState`, `UploadCtx` (lines 87–109)
+### `Server`, `LanState`, `UploadCtx`
 
 ```rust
 struct Server {
     info: LanInfo,
     shutdown: oneshot::Sender<()>,
     mdns: Option<ServiceDaemon>,
+    run: String,
 }
 ```
 
-A running server is remembered by its info, the sending half of a oneshot channel, and the
-mDNS daemon handle. Dropping the sender (or calling `send`) tells the axum task to shut
-down; dropping the daemon stops advertising the name.
+A running server is remembered by its info, the sending half of a oneshot channel, the
+mDNS daemon handle, and its run id. Dropping the sender (or calling `send`) tells the axum
+task to shut down; dropping the daemon stops advertising the name. The run id lets the idle
+watchdog check that it is stopping the run it was created for, not a newer one.
 
 ```rust
 #[derive(Default)]
 pub struct LanState {
     server: Mutex<Option<Server>>,
+    run_dir: Mutex<Option<PathBuf>>,
 }
 ```
 
 `None` means stopped. `Mutex` makes the toggle safe if two commands arrive at once.
-`Default` gives the builder a zero-value to manage.
+`run_dir` remembers the last run's folder so a clean app exit can delete it even after the
+server was stopped. `Default` gives the builder a zero-value to manage.
 
 ```rust
 struct UploadCtx {
@@ -82,6 +89,8 @@ struct UploadCtx {
     used: Mutex<HashSet<String>>,
     files: AtomicUsize,
     bytes: AtomicU64,
+    started: Instant,
+    last_seen: AtomicU64,
 }
 ```
 
@@ -92,6 +101,8 @@ Everything a request handler needs, shared through `Arc`:
 - `used` — lowercase names already handed out, so two requests cannot pick the same target.
 - `files` / `bytes` — counters for the 200-file / 2 GB session cap. Atomics because
   handlers run concurrently and the check is a cheap load, not a lock.
+- `started` / `last_seen` — the idle clock. `last_seen` is milliseconds since `started`, so
+  the hot path is one atomic store and the watchdog is one atomic load.
 
 ## `lan_start` (lines 111–209)
 
@@ -146,12 +157,18 @@ Port 80 is omitted because `http://nottco.local/` is the form people remember. T
 7. **Create the temp folder.**
 
 ```rust
-std::env::temp_dir().join("dropstation-uploads").join(&run)
+let run = run_id();
+let root = std::env::temp_dir().join("dropstation-uploads");
+clean_stale(&root);
+let dir = root.join(&run);
+std::fs::create_dir_all(&dir)?;
 ```
 
-`create_dir_all` is used so the parent exists on first run. One folder per run means a new
-session cannot mix with an old one. `run` comes from `run_id()` and is **not** a secret; it
-only separates runs. The audit notes that these folders are not cleaned up yet.
+`clean_stale` deletes run folders older than 24 hours first, so a crash or a killed process
+does not leave photos in `%TEMP%` forever. It does not touch a folder that is still fresh,
+which covers a second app instance. `create_dir_all` makes the parent on first run. One
+folder per run means a new session cannot mix with an old one. `run` comes from `run_id()`
+and is **not** a secret; it only separates runs.
 
 8. **Build the router.**
 
@@ -185,7 +202,22 @@ tauri::async_runtime::spawn(async move {
 finishes and axum stops accepting, closes open connections, and returns. The task is
 spawned on Tauri's runtime so the command can return the URL immediately.
 
-10. **Store the server** and return the info. From here on, `lan_stop` can find it.
+10. **Start the idle watchdog.** It sleeps for `IDLE_CHECK`, asks the shared context whether
+    any request arrived in the last `IDLE_LIMIT`, and stops the server if not:
+
+```rust
+if !watch_ctx.is_idle() { continue; }
+if stop_if_current(&watch_app, &watch_run) {
+    let _ = watch_app.emit("phone-stopped", "idle");
+}
+```
+
+`stop_if_current` takes the server only when its run id still matches. That matters after a
+quick Stop/Start: the old watchdog wakes up, sees a different run and exits without touching
+the new listener. The page listens for `phone-stopped` and turns the **Phone** button off.
+
+11. **Store the server and the folder** and return the info. From here on, `lan_stop` can
+    find the server and `cleanup_on_exit` can find the folder.
 
 ## `lan_stop` (lines 211–222)
 
@@ -202,14 +234,34 @@ the channel asks the axum task to stop. `daemon.shutdown()` withdraws the mDNS r
 the name stops resolving. Verified: after Stop, `nottco.local` no longer resolves and the
 IP refuses connections.
 
-## The page (lines 256–260)
+Stopping does **not** delete the upload folder. The desktop list still points at those
+files, and the user may press Convert after closing the phone sheet. Cleanup belongs to app
+exit, not to Stop.
 
-`phone_page` returns the compiled `PHONE_HTML` string. There is no token check because
-there is no token; anyone on the LAN may load the form, and the form can only upload. The
-page derives `/upload` from its own pathname, so it works for both the hostname and the IP
-URL without duplicated URL logic.
+## Idle stop and cleanup
 
-## `upload` (lines 262–337)
+- The watchdog calls [`stop_if_current`] and then emits `phone-stopped` with `"idle"`. The
+  page clears the sheet and shows “Phone upload stopped after 10 idle minutes”.
+- `cleanup_on_exit(app)` is called from `RunEvent::Exit` in `lib.rs`. It removes the last
+  run's folder from `LanState::run_dir`.
+- `clean_stale(root)` is the crash safety net: on every start, folders older than 24 hours
+  are deleted. A fresh folder is left alone so two instances cannot delete each other's
+  staging copies.
+
+Verified with a temporary 60-second limit on this machine: the log printed
+`stopped after 1 idle minutes`, `curl` exited 6 (the name no longer resolved), and closing
+the window removed the current run folder.
+
+## The page
+
+`phone_page` calls `ctx.touch()` and returns the compiled `PHONE_HTML` string. There is no
+token check because there is no token; anyone on the LAN may load the form, and the form can
+only upload. The page derives `/upload` from its own pathname, so it works for both the
+hostname and the IP URL without duplicated URL logic. Touching here counts a page load as
+activity, so a phone that opens the form does not get stopped while the user is choosing
+photos.
+
+## `upload`
 
 ```rust
 let mut saved: Vec<PathBuf> = Vec::new();
@@ -243,6 +295,8 @@ Line by line:
   header.
 - The session cap is checked **before** the write, so a full run stops growing the disk.
   The counters are bumped only after a successful save, in `save_upload`'s caller.
+- `ctx.touch()` runs at the start of the request and after every saved file, so a long
+  upload keeps the idle watchdog away.
 
 The comment about "read first, decide second" explains why the code does not `continue`
 before reading: keeping the multipart stream in sync is simpler than reasoning about
@@ -366,7 +420,7 @@ QR box.
 - No shell, no command execution, no read of the filesystem outside the run folder.
 - No decode inside the request handler; decoding stays in `core/`, after the file is
   saved.
-- No telemetry; the only log line prints the port.
+- No telemetry; the only log lines print the port and an idle stop.
 
 ## Lines worth pausing on
 
@@ -380,3 +434,7 @@ QR box.
 - **`into_os_string()` before `.part`** — path-safe even for non-UTF-8 names.
 - **`unique_target` under the mutex** — the reservation, not the write, is the critical
   section.
+- **`stop_if_current`** — the watchdog stops a run, not “the server”; a stale watchdog
+  cannot kill a new run.
+- **`cleanup_on_exit` vs `clean_stale`** — exit removes what this run made; the next start
+  only sweeps what a crash left behind.

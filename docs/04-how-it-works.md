@@ -106,6 +106,8 @@ Wi-Fi. It is not a website on the internet.
 - At most 200 photos / 2 GB per server run.
 - Files wait under `%TEMP%\dropstation-uploads\<run>\` and are renamed with the same
   safe-name rules as desktop output.
+- The receiver stops after ten idle minutes, and those waiting files are deleted when the
+  app closes cleanly.
 
 Anyone on your Wi-Fi can open the page while the server is on. That is accepted on
 purpose: the server can only receive photos. It has no route that returns a file, lists a

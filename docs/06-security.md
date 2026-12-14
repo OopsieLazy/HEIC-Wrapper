@@ -20,7 +20,7 @@ what is actually implemented, not only what is planned.
 
 | # | Threat | Impact | Mitigation | Status |
 | --- | --- | --- | --- | --- |
-| T1 | Anyone on the Wi-Fi finds the hostname and uploads junk | disk fill, nuisance | upload-only server; starts only while on; per-file/request/run caps | **implemented**; idle auto-stop open |
+| T1 | Anyone on the Wi-Fi finds the hostname and uploads junk | disk fill, nuisance | upload-only server; starts only while on; per-file/request/run caps; ten-minute idle stop | **implemented** |
 | T2 | Stranger downloads files via the server | data leak | server has **no read/download route**; it serves the page and accepts uploads only | **implemented + verified** |
 | T3 | Path traversal in a filename (`../../evil`) | overwrite system files | sanitise each name/component, strip separators, confine to batch dir | **implemented + tested** |
 | T4 | Pixel bomb / decompression bomb | RAM exhaustion, crash | max file bytes before read; max pixels + max memory in decoder | **implemented** |
@@ -30,6 +30,7 @@ what is actually implemented, not only what is planned.
 | T8 | Malware reads the output folder | data leak | out of scope; rely on OS permissions / disk encryption | accepted |
 | T9 | Supply-chain crate compromise | code execution | minimal dependencies, `cargo audit`, committed lockfile, review new crates | **implemented** |
 | T10 | Secrets committed to git | leak | `.gitignore`, no secrets in code, audit before every commit | **implemented** |
+| T11 | Uploaded staging copies linger in `%TEMP%` | privacy, disk | run folder removed on a clean exit; crash leftovers swept after 24 h | **implemented + verified** |
 
 ## Controls that exist in code today
 
@@ -124,9 +125,12 @@ output root, so a run cannot re-convert its own output. Originals are opened rea
   decoder and its limits.
 - **Stop:** `Stop` closes the listener and withdraws the mDNS record, so `nottco.local`
   stops resolving (verified).
-
-Not done yet: uploaded temp folders are not deleted automatically, and there is no idle
-auto-stop. Both are recorded in the Phase 3 audit.
+- **Idle stop:** ten minutes without a request closes the listener and withdraws the name,
+  and emits `phone-stopped` so the window turns the receiver off. Verified with a temporary
+  short limit; the name stopped resolving.
+- **Cleanup:** a clean app exit deletes the last run's folder. Folders left by a crash are
+  removed at a later start once they are older than 24 hours. Verified: the current run
+  folder disappeared after the window closed.
 
 ### Supply chain
 
@@ -151,16 +155,16 @@ auto-stop. Both are recorded in the Phase 3 audit.
 
 ## Server rules (non-negotiable, Phase 3+)
 
-1. Bind only while the user has the receiver **on**. ✅ (no idle auto-stop yet)
+1. Bind only while the user has the receiver **on**. ✅
 2. Keep the server upload-only: no read, list, download or shell route. ✅
 3. Only accept `POST` to the upload route. No directory listing, no file download. ✅
 4. Reject uploads above the configured size/count limits **before** writing, and above
    the decoder's pixel/memory limits before allocation. ✅
 5. Cap a server run at 200 files / 2 GB; `Stop` closes the listener and withdraws the
    mDNS name. ✅
-6. Auto-stop after the configured idle period. ⬜ open
+6. Auto-stop after ten idle minutes; delete the run's temp folder on exit. ✅
 7. Never log file contents, tokens, or GPS. Log counts and errors only. ✅ (the dev log
-   prints the port only)
+   prints the port and an idle-stop line)
 8. If tunnel mode is on, require a PIN. ⬜ Phase 4
 
 The upload path writes each request to a per-run temp folder with a server-cleaned name,
@@ -217,5 +221,6 @@ self-contained, so a strict `default-src 'none'; script-src 'unsafe-inline'; sty
 - [x] No second route that returns file bytes. — only `GET /` and `POST /upload`.
 - [x] No route can read, list or download; a request for a random path returns `404`.
 - [x] A renamed non-HEIC is rejected before write.
-- [ ] Idle auto-stop. — open; the server runs until `Stop` or app exit.
+- [x] Idle auto-stop. — ten minutes without a request closes the listener and withdraws
+      the name; the run folder is removed on exit.
 - [ ] Automated secret scan (`gitleaks`) — install before public release.

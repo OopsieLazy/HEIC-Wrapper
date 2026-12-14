@@ -42,7 +42,10 @@ clap = { version = "4", features = ["derive"] }
 
 # Timestamped batch folder names. `jiff` is maintained; `chrono` is now
 # flagged unmaintained by cargo-audit, so it is deliberately not used.
-jiff = { version = "1.1", default-features = false, features = ["std", "tz-system"] }
+# `tzdb-bundle-platform` supplies the IANA database on Windows; without it
+# `ZonedDateTime::now()` silently falls back to UTC and batch folders are
+# named in UTC instead of the user's local time.
+jiff = { version = "1.1", default-features = false, features = ["std", "tz-system", "tzdb-bundle-platform"] }
 
 [dev-dependencies]
 tempfile = "3"

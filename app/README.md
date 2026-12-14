@@ -57,6 +57,12 @@ listens on port 80 (or 8080, or an OS-chosen port):
 - Uploads are HEIC/HEIF only, with a real `ftyp`/brand check, 64 MB per file, 96 MB per
   request, 20 files per request, and 200 files / 2 GB per server run.
 - Files land under `%TEMP%\dropstation-uploads\<run>\`, written as `.part` then renamed.
+  The current run is removed on a clean exit; older leftovers are swept after 24 hours.
+- Ten minutes without a request stops the server and withdraws the name; the page listens
+  for `phone-stopped` and turns the button off.
+- `src-tauri/app-icon.svg` is the source for the green half-diamond download mark: a
+  rounded downward triangle folded into origami facets with crease lines and no lettering;
+  `npx tauri icon src-tauri/app-icon.svg` regenerates every platform size.
 - The server emits `phone-upload` with the saved paths; the page adds them to the list
   and, if auto-convert is on, converts the set once after a 500 ms quiet period.
 - `Stop` closes the listener and withdraws the mDNS name. Closing the sheet only hides

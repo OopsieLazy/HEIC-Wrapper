@@ -166,6 +166,12 @@ yet).
    **Observed.**
 10. Close the sheet with `×` → the server keeps running and the **Phone** button stays
     green; reopening the sheet shows the same URL.
+11. Leave the receiver idle (tested with a temporary 60-second limit) → the log prints
+    `stopped after 1 idle minutes`, `nottco.local` stops resolving (`curl` exit 6), and the
+    **Phone** button turns off. **Observed.**
+12. Close the app → the current run folder under `%TEMP%\dropstation-uploads\` disappears.
+    A folder left by an earlier run stays until it is 24 hours old, then the next start
+    sweeps it. **Observed.**
 
 Not yet verified on hardware: a real iPhone (Safari may transcode HEIC to JPEG, which the
 server rejects), a real Android phone, and Android versions before 12 (which may not

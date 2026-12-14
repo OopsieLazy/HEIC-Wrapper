@@ -43,8 +43,9 @@ use std::{
         atomic::{AtomicU64, AtomicUsize, Ordering},
         Arc, Mutex,
     },
+    time::{Duration, Instant},
 };
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::oneshot;
 
 /// Largest single photo accepted, in bytes.
@@ -57,6 +58,14 @@ const MAX_FILES: usize = 20;
 const MAX_SESSION_FILES: usize = 200;
 /// Most bytes accepted across one server run (2 GB).
 const MAX_SESSION_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+
+/// Stop an unused receiver after ten minutes. A phone that is still sending
+/// touches the clock for every request.
+const IDLE_LIMIT: Duration = Duration::from_secs(10 * 60);
+/// How often the idle watchdog wakes up.
+const IDLE_CHECK: Duration = Duration::from_secs(30);
+/// Leave upload folders from a crashed run alone for a day, then remove them.
+const STALE_AFTER: Duration = Duration::from_secs(24 * 60 * 60);
 
 /// The mDNS hostname. The trailing dot is the DNS root, as mDNS requires.
 const PHONE_HOST: &str = "nottco.local.";
@@ -88,12 +97,16 @@ struct Server {
     info: LanInfo,
     shutdown: oneshot::Sender<()>,
     mdns: Option<ServiceDaemon>,
+    /// Identifies this run to the idle watchdog.
+    run: String,
 }
 
-/// Tauri-managed state: either one server or none.
+/// Tauri-managed state: either one server or none, plus the folder of the last
+/// run so a clean exit can remove it.
 #[derive(Default)]
 pub struct LanState {
     server: Mutex<Option<Server>>,
+    run_dir: Mutex<Option<PathBuf>>,
 }
 
 /// Everything an upload handler needs, shared across requests.
@@ -106,6 +119,24 @@ struct UploadCtx {
     files: AtomicUsize,
     /// Bytes accepted in this run, for the session cap.
     bytes: AtomicU64,
+    /// When this run started; the idle clock counts from here.
+    started: Instant,
+    /// Milliseconds since `started` at the last request.
+    last_seen: AtomicU64,
+}
+
+impl UploadCtx {
+    /// Mark the receiver as used, so the idle watchdog does not stop it.
+    fn touch(&self) {
+        let millis = self.started.elapsed().as_millis().min(u64::MAX as u128) as u64;
+        self.last_seen.store(millis, Ordering::Relaxed);
+    }
+
+    /// True when no request has arrived for [`IDLE_LIMIT`].
+    fn is_idle(&self) -> bool {
+        let now = self.started.elapsed().as_millis().min(u64::MAX as u128) as u64;
+        now.saturating_sub(self.last_seen.load(Ordering::Relaxed)) >= IDLE_LIMIT.as_millis() as u64
+    }
 }
 
 /// Start the phone server, or return the running one.
@@ -161,22 +192,26 @@ pub async fn lan_start(
     // One folder per server run. The id only names the folder; it is not an
     // authentication secret. A new run never mixes with an old one.
     let run = run_id();
-    let dir = std::env::temp_dir().join("dropstation-uploads").join(&run);
+    let root = std::env::temp_dir().join("dropstation-uploads");
+    clean_stale(&root);
+    let dir = root.join(&run);
     std::fs::create_dir_all(&dir)
         .map_err(|error| format!("could not create the upload folder: {error}"))?;
 
     let ctx = Arc::new(UploadCtx {
         app: app.clone(),
-        dir,
+        dir: dir.clone(),
         used: Mutex::new(HashSet::new()),
         files: AtomicUsize::new(0),
         bytes: AtomicU64::new(0),
+        started: Instant::now(),
+        last_seen: AtomicU64::new(0),
     });
 
     let router = Router::new()
         .route("/", get(phone_page))
         .route("/upload", post(upload))
-        .with_state(ctx)
+        .with_state(ctx.clone())
         .layer(DefaultBodyLimit::max(MAX_REQUEST_BYTES));
 
     let (shutdown_tx, shutdown_rx) = oneshot::channel::<()>();
@@ -188,6 +223,28 @@ pub async fn lan_start(
             .await;
         if let Err(error) = served {
             eprintln!("Drop Station phone server stopped: {error}");
+        }
+    });
+
+    // The watchdog owns no lock while it sleeps and only stops a server whose
+    // run id still matches, so a quick Stop/Start cannot be hit by an old one.
+    let watch_ctx = ctx.clone();
+    let watch_app = app.clone();
+    let watch_run = run.clone();
+    tauri::async_runtime::spawn(async move {
+        loop {
+            tokio::time::sleep(IDLE_CHECK).await;
+            if !watch_ctx.is_idle() {
+                continue;
+            }
+            if stop_if_current(&watch_app, &watch_run) {
+                println!(
+                    "Drop Station phone server stopped after {} idle minutes",
+                    IDLE_LIMIT.as_secs() / 60
+                );
+                let _ = watch_app.emit("phone-stopped", "idle");
+            }
+            break;
         }
     });
 
@@ -204,7 +261,11 @@ pub async fn lan_start(
         info: info.clone(),
         shutdown: shutdown_tx,
         mdns,
+        run,
     });
+    if let Ok(mut last) = state.run_dir.lock() {
+        *last = Some(dir);
+    }
     Ok(info)
 }
 
@@ -219,6 +280,58 @@ pub fn lan_stop(state: tauri::State<'_, LanState>) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// Stop the server only if it is still the run that asked. The idle watchdog
+/// uses this so it cannot stop a newer run after a quick Stop/Start.
+fn stop_if_current(app: &AppHandle, run: &str) -> bool {
+    let state = app.state::<LanState>();
+    let Ok(mut guard) = state.server.lock() else {
+        return false;
+    };
+    if guard.as_ref().map(|server| server.run.as_str()) != Some(run) {
+        return false;
+    }
+    if let Some(Server { shutdown, mdns, .. }) = guard.take() {
+        let _ = shutdown.send(());
+        if let Some(daemon) = mdns {
+            let _ = daemon.shutdown();
+        }
+    }
+    true
+}
+
+/// Remove the current run's temp folder when the app exits cleanly.
+///
+/// The files are only staging copies: the phone page was the input, and the
+/// converted output lives under the user's chosen folder. A crash can leave a
+/// folder behind; [`clean_stale`] sweeps those on the next start.
+pub fn cleanup_on_exit(app: &AppHandle) {
+    let state = app.state::<LanState>();
+    let dir = state.run_dir.lock().ok().and_then(|mut guard| guard.take());
+    if let Some(dir) = dir {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// Delete upload folders older than [`STALE_AFTER`]. This leaves a currently
+/// running folder (or a second instance's folder) alone.
+fn clean_stale(root: &std::path::Path) {
+    let Ok(entries) = std::fs::read_dir(root) else {
+        return;
+    };
+    let now = std::time::SystemTime::now();
+    for entry in entries.flatten() {
+        let old = entry
+            .metadata()
+            .and_then(|meta| meta.modified())
+            .ok()
+            .and_then(|modified| now.duration_since(modified).ok())
+            .is_some_and(|age| age >= STALE_AFTER);
+        if old {
+            let _ = std::fs::remove_dir_all(entry.path());
+        }
+    }
 }
 
 /// Bind the first free port from the preferred list.
@@ -255,12 +368,14 @@ fn advertise(ip: IpAddr, port: u16) -> Option<ServiceDaemon> {
 
 /// The phone page. There is no token: the server is intentionally open to the
 /// LAN, and it has no route that exposes the computer.
-async fn phone_page() -> Html<&'static str> {
+async fn phone_page(State(ctx): State<Arc<UploadCtx>>) -> Html<&'static str> {
+    ctx.touch();
     Html(PHONE_HTML)
 }
 
 /// Receive one multipart request of photos.
 async fn upload(State(ctx): State<Arc<UploadCtx>>, mut multipart: Multipart) -> Response {
+    ctx.touch();
     let mut saved: Vec<PathBuf> = Vec::new();
     let mut skipped = 0usize;
     let mut limited = false;
@@ -299,6 +414,7 @@ async fn upload(State(ctx): State<Arc<UploadCtx>>, mut multipart: Multipart) -> 
             Ok(path) => {
                 ctx.files.fetch_add(1, Ordering::Relaxed);
                 ctx.bytes.fetch_add(bytes.len() as u64, Ordering::Relaxed);
+                ctx.touch();
                 saved.push(path);
             }
             Err(_) => skipped += 1,
