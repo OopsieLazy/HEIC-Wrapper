@@ -10,15 +10,16 @@ a photo that displays sideways.
 
 ## `copy_mtime(source, target)`
 
-Lines 18–23.
+Lines 20–25.
 
-- **`std::fs::metadata(source)`** — follows the path; a missing source is already handled
-  earlier, but this returns the OS error if it vanished mid-run.
-- **`FileTime::from_last_modification_time(&meta)`** — reads mtime, not creation time.
-  Explorer's "Date" column and most photo sorters use mtime.
-- **`filetime::set_file_mtime(target, mtime)`** — writes it. The caller treats a failure as
-  a warning, not a failed conversion: the photo is already on disk, and some filesystems
-  (FAT, network shares) reject odd timestamps.
+- **`std::fs::metadata(source)?.modified()?`** — reads the source's modified time, not its
+  creation time. Explorer's "Date" column and most photo sorters use mtime.
+- **`FileTimes::new().set_modified(mtime)`** — builds the standard-library timestamp update.
+- **`OpenOptions::new().write(true).open(target)?.set_times(times)`** — opens the existing
+  output without truncating it, then applies the timestamp. This uses `std::fs` instead of
+  the deprecated `filetime` helper.
+- The caller treats a failure as a warning, not a failed conversion: the photo is already
+  on disk, and some filesystems (FAT, network shares) reject odd timestamps.
 
 ## `exif_upright(exif)`
 

@@ -193,11 +193,11 @@ this avoids a pointless alpha channel and makes PNG about 13% smaller (measured)
 | `thiserror` | 2 | error enums in `core` |
 | `clap` | 4 | CLI parsing |
 | `jiff` | 1.1 | local timestamp for batch folder names |
-| `filetime` | 0.2 | copy source mtime to output |
 | `tempfile` | 3 | test temp folders (dev only) |
 
 `chrono` was removed after `cargo audit` flagged it unmaintained (RUSTSEC-2026-0543).
-`jiff` is the replacement. `cargo audit` is clean on the current lockfile.
+`jiff` is the replacement. The standard library copies output modification times with
+`std::fs::FileTimes` and `File::set_times`; no timestamp crate is needed.
 
 Rule: add a crate only when the standard library or an existing dependency cannot do the
 job. Every new crate is a supply-chain and licence decision.

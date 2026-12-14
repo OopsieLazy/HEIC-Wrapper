@@ -10,8 +10,10 @@
 //!    output copies the source's mtime. Without this, a whole batch looks like
 //!    it was taken today.
 
-use filetime::FileTime;
-use std::path::Path;
+use std::{
+    fs::{FileTimes, OpenOptions},
+    path::Path,
+};
 
 /// Copy the modified time from `source` to `target`.
 ///
@@ -19,9 +21,12 @@ use std::path::Path;
 /// for example) must not fail an otherwise good conversion. The caller decides
 /// whether to surface the failure.
 pub fn copy_mtime(source: &Path, target: &Path) -> std::io::Result<()> {
-    let meta = std::fs::metadata(source)?;
-    let mtime = FileTime::from_last_modification_time(&meta);
-    filetime::set_file_mtime(target, mtime)
+    let mtime = std::fs::metadata(source)?.modified()?;
+    let times = FileTimes::new().set_modified(mtime);
+    OpenOptions::new()
+        .write(true)
+        .open(target)?
+        .set_times(times)
 }
 
 /// Return a copy of `exif` whose orientation tag says 1 (upright).
@@ -114,6 +119,31 @@ mod tests {
         data.extend_from_slice(&orientation.to_le_bytes());
         data.extend_from_slice(&0u32.to_le_bytes()); // next IFD
         data
+    }
+
+    #[test]
+    fn copies_modified_time_with_standard_library() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = dir.path().join("source.jpg");
+        let target = dir.path().join("target.jpg");
+        std::fs::write(&source, b"source").unwrap();
+        std::fs::write(&target, b"target").unwrap();
+
+        let expected =
+            std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_600_000_000);
+        OpenOptions::new()
+            .write(true)
+            .open(&source)
+            .unwrap()
+            .set_times(FileTimes::new().set_modified(expected))
+            .unwrap();
+
+        copy_mtime(&source, &target).unwrap();
+
+        assert_eq!(
+            std::fs::metadata(&source).unwrap().modified().unwrap(),
+            std::fs::metadata(&target).unwrap().modified().unwrap()
+        );
     }
 
     #[test]

@@ -69,8 +69,9 @@ shrank. This was Phase 1 finding B4.
 Lines 106–112.
 
 - **`Vec::with_capacity(rgba.len() / 4 * 3)`** — exact output size, no reallocation.
-- **`chunks_exact(4)`** — each pixel is exactly four bytes. `chunks_exact` ignores a
-  trailing partial chunk; the decoder's length check already guarantees there is none.
+- **`rgba.as_chunks::<4>()`** — split the flat RGBA bytes into `[u8; 4]` pixels, then check
+  that the remainder is empty. The decoder's length check guarantees every pixel has four
+  channels; the array type makes that shape explicit to Rust and satisfies current Clippy.
 - **`extend_from_slice(&pixel[..3])`** — copy R, G, B; skip A.
 
 ## `attach_metadata(path, pixels, image, format)`

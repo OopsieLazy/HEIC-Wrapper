@@ -43,6 +43,9 @@ folder (Phase 2).
   Enabling `tzdb-bundle-platform` restores the local-time name.
 - A rebuilt exe kept the previous icon because `build.rs` did not watch `icons/icon.ico`.
   It now declares `rerun-if-changed`, so regenerated icons are always re-embedded.
+- Keep the core crate clean under current stable Rust: copy modification times with
+  `std::fs::FileTimes` instead of deprecated `filetime` calls, and split RGBA pixels with
+  `slice::as_chunks` to satisfy the newer Clippy lint.
 
 ### Changed
 
