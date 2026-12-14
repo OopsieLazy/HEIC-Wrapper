@@ -1,0 +1,5 @@
+feat: promote release build into the LAN branch
+
+Carry the reviewed release changes into the LAN branch after the
+stacked PRs were merged into their feature bases.
+No new runtime behavior.
