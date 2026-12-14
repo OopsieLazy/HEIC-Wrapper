@@ -97,3 +97,17 @@ DoS:          idle stop after 10 min; caps unchanged
 Privacy:      staging copies removed on exit; crash leftovers after 24 h
 Blocking:     A2 real-phone test; R4 signing is a Phase 5 decision
 ```
+
+## Verification update — 2026-12-14
+
+- Merged the current-stable Rust compatibility fix from PR #1: standard-library mtime
+  handling and fixed-size RGBA chunking. The fix is tested and its CI audit is in
+  [2026-12-14-stable-rust.md](2026-12-14-stable-rust.md).
+- Rebuilt the final Windows exe/MSI/NSIS bundles and extracted the exe icon to verify the
+  origami half-diamond is embedded.
+- Uploaded `IMG_3136.HEIC` with the final exe at 05:40 local time. It returned `1 saved`,
+  converted to a 6,060,607-byte JPEG in `2026-12-14_0540`, and the app removed its temp
+  run folder on close. The test output and temp copy were deleted.
+- Final artifacts: exe 14,430,720 bytes; MSI 4,923,392 bytes; NSIS setup 3,294,476 bytes.
+- CI status: Rust Windows and Ubuntu pass; security is blocked by the repository's disabled
+  Dependency Graph, and the guardrail check awaits the owner's label on PR #1.

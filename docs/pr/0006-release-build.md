@@ -80,8 +80,9 @@ Closes: A1, A3 (Phase 3 audit)
 - [x] `cd app && npm run build`: clean, 12 modules, 34.09 kB JS / 6.87 kB CSS / 3.19 kB HTML
 - [x] `cd app/src-tauri && cargo fmt --check`: clean
 - [x] `cd app/src-tauri && cargo clippy --all-targets -- -D warnings`: clean
-- [x] `cargo test --manifest-path core/Cargo.toml` and `cargo test --manifest-path
-      app/src-tauri/Cargo.toml`: passed.
+- [x] `cargo test --manifest-path core/Cargo.toml`: 17 passed; app test target passed
+      (0 app-specific tests yet).
+- [x] Clippy for core and app passes with `-D warnings` on local Rust 1.96.
 - [x] `npm audit --omit=dev`: zero vulnerabilities.
 - [x] `cargo audit --file core/Cargo.lock`: clean; app lockfile has one documented
       unmaintained-`chrono` warning through Tauri.
@@ -92,12 +93,13 @@ Closes: A1, A3 (Phase 3 audit)
       folder stayed for the 24-hour sweep.
 - [x] Icon at 32, 128 and 512 px: the origami half-diamond facets stay legible.
 - [x] Release exe launches, **Phone** starts on port 80, and a real `IMG_3136.HEIC`
-      uploads (`1 saved`) and converts to a 6.06 MB JPEG.
-- [x] Final upload at 20:05 local time produced `2026-12-13_2005`, confirming the UTC fix.
+      uploads (`1 saved`) and converts to a 6.06 MB JPEG in `2026-12-14_0540` (local time).
 - [x] The icon resource extracted from the rebuilt exe is the green origami half-diamond.
 - [x] Closing the app removed the run folder under `%TEMP%\dropstation-uploads\`.
-- [x] Final artifacts: `heic-drop-app.exe` 14,433,280 bytes; MSI 4,919,296 bytes; NSIS
-      setup 3,298,872 bytes.
+- [x] Final artifacts: `heic-drop-app.exe` 14,430,720 bytes; MSI 4,923,392 bytes; NSIS
+      setup 3,294,476 bytes.
+- [x] GitHub Actions on PR #2: Rust Windows and Ubuntu, PR title, and guardrails checks
+      pass. Security is blocked only by GitHub's disabled Dependency Graph setting.
 - [ ] Real iPhone / Android upload: **still open (A2)**
 - [ ] Windows installer run on a clean profile: not run here
 - [ ] Linux build: pending
