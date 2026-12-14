@@ -82,8 +82,8 @@ Verified by extracting the icon resource from the rebuilt exe.
   a 6.06 MB JPEG at 20:05 local time into `2026-12-13_2005`.
 - Release run caught the UTC batch name (R8); fixed and rebuilt. The rebuilt exe's icon
   resource is the faceted green half-diamond with origami crease detail (R9).
-- `npm run tauri build`: Windows release bundle produced — exe 14,434,304 bytes, MSI
-  4.69 MiB, NSIS setup 3.14 MiB (see PR6 record for paths).
+- `npm run tauri build`: Windows release bundle produced — exe 14,433,280 bytes, MSI
+  4,919,296 bytes, NSIS setup 3,298,872 bytes (see PR6 record for paths).
 - `cargo audit`: no vulnerabilities; one allowed `chrono` unmaintained warning via
   `tauri-utils` → `serde_with`.
 

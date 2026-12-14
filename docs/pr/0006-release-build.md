@@ -96,8 +96,8 @@ Closes: A1, A3 (Phase 3 audit)
 - [x] Final upload at 20:05 local time produced `2026-12-13_2005`, confirming the UTC fix.
 - [x] The icon resource extracted from the rebuilt exe is the green origami half-diamond.
 - [x] Closing the app removed the run folder under `%TEMP%\dropstation-uploads\`.
-- [x] Final artifacts: `heic-drop-app.exe` 14,434,304 bytes; MSI 4.69 MiB; NSIS setup
-      3.14 MiB.
+- [x] Final artifacts: `heic-drop-app.exe` 14,433,280 bytes; MSI 4,919,296 bytes; NSIS
+      setup 3,298,872 bytes.
 - [ ] Real iPhone / Android upload: **still open (A2)**
 - [ ] Windows installer run on a clean profile: not run here
 - [ ] Linux build: pending
@@ -117,8 +117,9 @@ Threat model: docs/06-security.md updated; A1 and A3 closed
 Blocking findings: A2 (real-phone test) remains open
 ```
 
-Guardrail files touched: `CHANGELOG.md`, `SECURITY.md` (no change required),
-`CLAUDE.md` (no change required). The owner must add the `guardrails-reviewed` label.
+Guardrail files touched (per the PR template): **none**. `CHANGELOG.md` is updated but is
+not one of the files gated by the guardrail workflow, so no `guardrails-reviewed` label is
+required.
 
 ## Risk and rollback
 
