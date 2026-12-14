@@ -17,14 +17,14 @@
 │  │   ├─ encode     JPEG q95 4:4:4 / WebP lossless / PNG        (ADR-0005/0008) │  │
 │  │   ├─ meta       EXIF + ICC re-attached, orientation = 1, mtime copied       │  │
 │  │   ├─ job        bounded workers, atomic .part → rename, panic isolation     │  │
-│  │   ├─ server     axum on LAN, QR + 128-bit token + limits  (ADR-0003)        │  │
+│  │   ├─ server     axum on LAN, mDNS + QR + limits  (ADR-0003/0011)            │  │
 │  │   └─ dnd        scrollable results list + drag-out/copy    (ADR-0009)       │  │
 │  │                                                                             │  │
 │  └─────────────────────────────────────────────────────────────────────────────┘  │
 │                                                                                  │
 └───────────────▲──────────────────────────────────────────────▲───────────────────┘
                 │ same Wi-Fi (default)                         │ optional
-                │ http://192.168.x.x:47832/u/<token>           │ cloudflared
+                │ http://nottco.local/                         │ cloudflared
                 │                                              │
         ┌───────┴────────┐                            ┌────────┴─────────┐
         │ Phone browser  │                            │ Cloudflare edge  │
@@ -43,7 +43,7 @@
 | **encode** | Pixels + metadata → JPEG/WebP/PNG bytes | Decide filenames |
 | **meta** | Reset EXIF orientation, copy mtime | Guess colour profiles |
 | **job** | Concurrency, progress events, atomic writes, panic isolation | Block the UI thread |
-| **server** | Phone page, upload, token/PIN, limits | Serve the filesystem |
+| **server** | Phone page, upload, mDNS name, limits | Serve the filesystem |
 | **dnd** | List drag-out (copy) and reveal-in-folder fallbacks | Move or delete the batch copy |
 
 ## Data flows
@@ -64,12 +64,12 @@
 
 ### B. Phone upload
 
-1. User clicks **Receive from phone**. The app binds to the LAN interface, creates a
-   fresh token, shows a QR code and the URL.
-2. Phone opens `http://<lan-ip>:47832/u/<token>`; the page lists no files, only a
-   picker and a format choice.
-3. Phone POSTs multipart to the same token URL.
-4. Server validates token, size, count and pixel limits; writes to a temp file.
+1. User clicks **Receive from phone**. The app binds to the LAN interface, advertises
+   `nottco.local` with mDNS, and shows a QR code and the URL.
+2. Phone opens `http://nottco.local/` (or the IP fallback); the page lists no files, only
+   a picker and a format choice.
+3. Phone POSTs multipart to `/upload`.
+4. Server validates size, count, run cap and pixel limits; writes to a temp file.
 5. The same convert pipeline runs; output goes to a new timestamped batch folder.
 6. Server can auto-close after N idle minutes or when the user clicks **Stop**.
 
@@ -77,7 +77,7 @@
 
 `cloudflared` runs as a separate process and forwards a public hostname to
 `localhost:47832`. The app does not start it automatically. When tunnel mode is on, a
-PIN is mandatory and the token is rotated per session.
+PIN is mandatory because the listener is otherwise open to the LAN by design.
 
 ## Core modules (shipped in Phase 1)
 

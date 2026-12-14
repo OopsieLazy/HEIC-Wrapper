@@ -20,13 +20,13 @@ what is actually implemented, not only what is planned.
 
 | # | Threat | Impact | Mitigation | Status |
 | --- | --- | --- | --- | --- |
-| T1 | Anyone on the Wi-Fi finds the port and uploads junk | disk fill, nuisance | random 128-bit token; server runs only while on; per-file/request/count caps | **implemented**; idle auto-stop open |
-| T2 | Stranger downloads files via the server | data leak | server has **no read/download route**; it serves the page and accepts uploads only | **implemented + verified** (`404` on bad token) |
+| T1 | Anyone on the Wi-Fi finds the hostname and uploads junk | disk fill, nuisance | upload-only server; starts only while on; per-file/request/run caps | **implemented**; idle auto-stop open |
+| T2 | Stranger downloads files via the server | data leak | server has **no read/download route**; it serves the page and accepts uploads only | **implemented + verified** |
 | T3 | Path traversal in a filename (`../../evil`) | overwrite system files | sanitise each name/component, strip separators, confine to batch dir | **implemented + tested** |
 | T4 | Pixel bomb / decompression bomb | RAM exhaustion, crash | max file bytes before read; max pixels + max memory in decoder | **implemented** |
 | T5 | Malicious HEIC exploits the decoder | code execution | pure-Rust decoder, `#![forbid(unsafe_code)]`, limits, updates | **implemented** |
-| T6 | Tunnel exposes the app to the internet | public attack surface | off by default, PIN required, token rotation, user can stop it | planned (Phase 4) |
-| T7 | Token leaks via shoulder-surfing the QR | unauthorised upload | per-session token, new token every start, stop invalidates it | **implemented** |
+| T6 | Tunnel exposes the app to the internet | public attack surface | off by default, PIN required, user can stop it | planned (Phase 4) |
+| T7 | The mDNS name is discoverable on the LAN | reveals that the upload form exists | form is upload-only; nothing on it reads the PC | accepted (ADR-0011) |
 | T8 | Malware reads the output folder | data leak | out of scope; rely on OS permissions / disk encryption | accepted |
 | T9 | Supply-chain crate compromise | code execution | minimal dependencies, `cargo audit`, committed lockfile, review new crates | **implemented** |
 | T10 | Secrets committed to git | leak | `.gitignore`, no secrets in code, audit before every commit | **implemented** |
@@ -94,21 +94,24 @@ network share or a system directory.
 The only write location is the batch folder under the output root. The scan excludes the
 output root, so a run cannot re-convert its own output. Originals are opened read-only.
 
-### Phone listener controls (Phase 3)
+### Phone listener controls (Phase 3, amended by ADR-0011)
 
 `app/src-tauri/src/lan.rs` starts the server only when the user turns phone upload on.
 
-- **Bind:** an ephemeral port on `0.0.0.0` (IPv4), so the phone can reach the PC. The
-  first start may show the Windows Firewall prompt.
-- **Routes:** `GET /` (a one-line hint page), `GET /u/{token}` and `GET /u/{token}/`
-  (the phone page), `POST /u/{token}/upload`. There is no route that returns a file.
-- **Token:** 16 random bytes from `rand`, hex-encoded (128 bits). A wrong token gets
-  `404`; the check is a plain string equality, which is fine because the token is
-  unguessable and short-lived.
-- **Token life:** a new token and a new port on every start. `Stop` drops the shutdown
-  sender and the listener closes; the old URL then refuses connections (verified).
+- **Address:** the server advertises `nottco.local` with mDNS, so the phone types
+  `http://nottco.local/`. It prefers port 80 (no port in the URL), then 8080, then an
+  ephemeral port. If mDNS fails, the sheet shows the IP URL instead.
+- **Bind:** `0.0.0.0` (IPv4) on the chosen port, so the phone can reach the PC. The first
+  start may show the Windows Firewall prompt for the TCP port and UDP 5353.
+- **Routes:** `GET /` (the phone page), `POST /upload`. There is no route that returns a
+  file, lists a folder or reads anything from disk.
+- **Open by design:** there is no token. The owner accepts LAN uploads while the listener
+  is on (ADR-0011); the mitigation is that the server is upload-only and capped, not that
+  the URL is secret.
 - **Body limit:** an axum `DefaultBodyLimit` of 96 MB caps the whole request. Each file
   is separately capped at 64 MB, and at most 20 files are kept per request.
+- **Run caps:** one server run accepts at most 200 files / 2 GB, so a forgotten listener
+  cannot be filled indefinitely. Over the cap the server returns `429`.
 - **Content check:** the name must end in `.heic`/`.heif` **and** bytes 4–8 must be
   `ftyp` **and** bytes 8–12 must be a known HEIF brand (`heic`, `heix`, `hevc`, `hevx`,
   `heim`, `heis`, `hevm`, `hevs`, `mif1`, `msf1`). A renamed JPEG, ZIP or text file is
@@ -116,18 +119,23 @@ output root, so a run cannot re-convert its own output. Originals are opened rea
 - **Names:** the client name is only a hint. `sanitize_stem` cleans the stem,
   `unique_target` reserves a free name while a mutex-held set is locked, and the bytes go
   to `<name>.part` before a rename. Two concurrent requests cannot pick the same target.
-- **Location:** `%TEMP%\dropstation-uploads\<token>\`, one folder per run, not the
-  Desktop output root. The page receives the saved paths and converts them through the
-  same core decoder and its limits.
+- **Location:** `%TEMP%\dropstation-uploads\<run>\`, one folder per run, not the Desktop
+  output root. The page receives the saved paths and converts them through the same core
+  decoder and its limits.
+- **Stop:** `Stop` closes the listener and withdraws the mDNS record, so `nottco.local`
+  stops resolving (verified).
 
 Not done yet: uploaded temp folders are not deleted automatically, and there is no idle
 auto-stop. Both are recorded in the Phase 3 audit.
 
 ### Supply chain
 
-- `cargo audit` runs against the committed `Cargo.lock`; current result: **clean**.
-- `chrono` was removed when the audit flagged it unmaintained (RUSTSEC-2026-0543) and
-  replaced with `jiff`.
+- `cargo audit` runs against the committed `Cargo.lock`; current result: **no
+  vulnerabilities, one allowed warning**. The warning is `chrono` flagged unmaintained
+  (RUSTSEC-2026-0543). It is pulled in transitively by Tauri
+  (`tauri-utils` → `serde_with`), not by this app's direct dependencies.
+- Direct use of `chrono` was removed when the audit first flagged it and replaced with
+  `jiff`. The transitive copy stays until the Tauri dependency stops enabling it.
 - Dependencies are deliberately few and chosen for pure-Rust builds. No C toolchain and
   no `libwebp` (see ADR-0008).
 - New crates are a licence and supply-chain decision, not an automatic convenience.
@@ -136,7 +144,7 @@ auto-stop. Both are recorded in the Phase 3 audit.
 
 - `.gitignore` excludes `.env`, keys, PEM files, `secrets/`, personal photos (`HEIC/`)
   and output (`converted/`).
-- No token, API key or personal absolute path exists in the source.
+- No API key, credential or personal absolute path exists in the source.
 - `gitleaks` is **not installed** on this machine. The Phase 1 pass therefore used a
   manual scan (`git status`, review of every new file) and must not claim an automated
   secret scan. Install `gitleaks` before a public release.
@@ -144,15 +152,16 @@ auto-stop. Both are recorded in the Phase 3 audit.
 ## Server rules (non-negotiable, Phase 3+)
 
 1. Bind only while the user has the receiver **on**. ✅ (no idle auto-stop yet)
-2. Require the session token on every request; wrong token → `404`. ✅
+2. Keep the server upload-only: no read, list, download or shell route. ✅
 3. Only accept `POST` to the upload route. No directory listing, no file download. ✅
 4. Reject uploads above the configured size/count limits **before** writing, and above
    the decoder's pixel/memory limits before allocation. ✅
-5. Rotate the token each session; invalidate on stop. ✅
+5. Cap a server run at 200 files / 2 GB; `Stop` closes the listener and withdraws the
+   mDNS name. ✅
 6. Auto-stop after the configured idle period. ⬜ open
 7. Never log file contents, tokens, or GPS. Log counts and errors only. ✅ (the dev log
-   prints the port and address, not the token)
-8. If tunnel mode is on, require a PIN in addition to the token. ⬜ Phase 4
+   prints the port only)
+8. If tunnel mode is on, require a PIN. ⬜ Phase 4
 
 The upload path writes each request to a per-run temp folder with a server-cleaned name,
 never a raw client-supplied path, then hands the saved paths to the page and the same
@@ -171,7 +180,7 @@ never a raw client-supplied path, then hands the saved paths to the page and the
 - No third-party scripts; the page is a single self-contained HTML file compiled into the
   binary with `include_str!`.
 - No `eval`, no remote fonts, no images loaded from other hosts.
-- ES5 only, one XHR per file, relative upload URL so the token stays in the path.
+- ES5 only, one XHR per file, relative upload URL so the page works at any mount path.
 - Upload status only; the page never renders a preview of any file.
 - The page is served only while the desktop app is running.
 
@@ -198,15 +207,15 @@ self-contained, so a strict `default-src 'none'; script-src 'unsafe-inline'; sty
 
 - [x] Filename sanitising has tests for `..`, absolute paths, reserved Windows names.
 - [x] Size and pixel limits enforced before decode.
-- [x] `cargo audit` clean, no exceptions needed.
-- [x] No secret, token, or personal path in git (manual scan; `gitleaks` unavailable).
+- [x] `cargo audit` reports no vulnerabilities; one allowed `chrono` unmaintained warning
+      via `tauri-utils` → `serde_with`, recorded above.
+- [x] No secret, key, or personal path in git (manual scan; `gitleaks` unavailable).
 - [x] No unsafe code in `core` (`#![forbid(unsafe_code)]`).
 - [x] Decoder panic becomes one failed file, not a crash.
-- [x] No `0.0.0.0` bind without a token. — phone server binds only while on, and every
-      route requires the 128-bit token.
-- [x] No second route that returns file bytes. — only `GET /`, the two page routes, and
-      `POST /u/{token}/upload`.
-- [x] Wrong token returns `404` and writes nothing.
+- [x] No `0.0.0.0` bind without a compensating control. — the phone server binds only
+      while on, is upload-only, and caps each run at 200 files / 2 GB (ADR-0011).
+- [x] No second route that returns file bytes. — only `GET /` and `POST /upload`.
+- [x] No route can read, list or download; a request for a random path returns `404`.
 - [x] A renamed non-HEIC is rejected before write.
 - [ ] Idle auto-stop. — open; the server runs until `Stop` or app exit.
 - [ ] Automated secret scan (`gitleaks`) — install before public release.

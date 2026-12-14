@@ -13,8 +13,9 @@ photos are already on the PC; sometimes they are still on the phone.
 
 1. **Desktop:** drag a folder (or files) of HEIC photos in, pick an output format, get
    converted images in a folder on the Desktop.
-2. **Phone:** while the app is open, scan a QR code on the phone, pick photos in the
-   phone browser, and they are converted on the PC and saved to the same output folder.
+2. **Phone:** while the app is open, scan a QR code or type `nottco.local` on the phone,
+   pick photos in the phone browser, and they are converted on the PC and saved to the
+   same output folder.
 
 ## Who it is for
 

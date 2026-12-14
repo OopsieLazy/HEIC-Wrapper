@@ -23,8 +23,9 @@ security problem.
 - **One bad file fails one job.** A corrupt or hostile HEIC never takes down the
   whole batch (`core/src/job.rs`).
 - **The phone page is upload-only (Phase 3).** No route returns file bytes and
-  there is no directory listing. The token is at least 128 bits, compared in
-  constant time, and expires. Wrong token returns `404`.
+  there is no directory listing. Anyone on the LAN may upload while the listener is
+  on; that is accepted (ADR-0011) because the server cannot read, list, or run
+  anything. Per-file, per-request, and per-run caps bound disk and CPU use.
 - **Caps before decode.** `max_file_bytes`, `max_pixels`, `max_memory_bytes`,
   and the file count are checked before any pixel is decoded.
 - **Least privilege.** The Tauri window gets only the capabilities it needs.

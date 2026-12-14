@@ -23,9 +23,9 @@ Plain-English definitions for every term used in this repo.
 | **Tauri command** | A Rust function the UI can call, e.g. `convert_batch`. |
 | **axum** | A small, fast Rust web server library. Used only for the phone upload page. |
 | **Localhost / LAN** | `localhost` is this PC. LAN is the local Wi-Fi/Ethernet network (`192.168.x.x`). |
-| **QR code** | A scannable square that opens the phone page. It encodes the PC's LAN address plus a session token. |
-| **Token** | A long random string in the URL that proves the phone is allowed to upload. Rotated per session. |
-| **PIN** | A short code required in tunnel mode, on top of the token. |
+| **QR code** | A scannable square that opens the phone page. It encodes the short LAN address, `http://nottco.local/`. |
+| **mDNS** | Multicast DNS. It lets a phone find `nottco.local` on the same Wi-Fi without a DNS server. |
+| **PIN** | A short code required in tunnel mode, because the LAN page has no token. |
 | **Cloudflare Tunnel (`cloudflared`)** | A program that gives a public HTTPS address for a service running on your PC, without opening router ports. Optional and off by default. |
 | **GitHub Pages** | Static file hosting. It cannot run code or reach your PC, so it is not part of the runtime. |
 | **Static hosting** | Serving fixed files (HTML/CSS/images). No server-side logic. |

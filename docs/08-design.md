@@ -168,21 +168,24 @@ OK    IMG_3137.jpg                     4.0 M  S C
 
 ## Phone sheet
 
-The `Phone` button (or the menu item) starts a server on an ephemeral port and opens a
-full-width sheet over the body:
+The `Phone` button (or the menu item) starts the server (port 80 if free), advertises
+`nottco.local`, and opens a full-width sheet over the body:
 
 ```
 Phone upload                                      ×
-┌──────────┐  http://192.168.2.56:61353/u/9b26…
-│ QR code  │  25c412542ce9f13ab0dbd8306e980/
-│          │  Same Wi-Fi. Scan or type the link.
+┌──────────┐  http://nottco.local/
+│ QR code  │  Same Wi-Fi. If nottco.local fails, use
+│          │  http://192.168.2.56/
 └──────────┘  [Copy link] [Stop]
 ```
 
 - The QR code is a black-on-white SVG generated in Rust.
-- The URL contains a random 16-byte token; a new token and port are generated each run.
-- `Copy link` puts the full URL on the clipboard.
-- `Stop` closes the listener; the URL immediately stops responding.
+- The link is the mDNS name, so there is no IP or port to read when port 80 is free.
+- The IP fallback is shown only when it differs from the main link; a phone that cannot
+  resolve `.local` still has a route.
+- `Copy link` puts the main URL on the clipboard.
+- `Stop` closes the listener and withdraws the mDNS name; the URL immediately stops
+  responding and the name stops resolving.
 - Closing the sheet with `×` leaves the server running; the `Phone` button turns green
   and reopens the sheet.
 - The sheet covers the body but not the title bar, so the window can still be moved,

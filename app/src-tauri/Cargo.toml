@@ -29,5 +29,9 @@ tokio = { version = "1", features = ["net", "fs", "sync", "rt-multi-thread"] }
 # QR code as SVG. Only the SVG renderer is enabled; no image encoder.
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 
-# Random token that is part of the phone URL.
+# Random per-run id for the temp upload folder.
 rand = "0.8"
+
+# Advertise `nottco.local` so the phone can use a short hostname instead of an
+# IP and port. The library is pure Rust and runs its own responder thread.
+mdns-sd = { version = "0.22.1", default-features = false }

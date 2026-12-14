@@ -70,7 +70,8 @@
 
     <script>
       // Plain ES5 on purpose: one XHR per photo, sent one after another.
-      // The upload URL is relative, so it keeps whatever token is in the path.
+      // The upload URL is relative to the page path, so the page works whether
+      // it is opened as `nottco.local/` or `192.168.x.x/`.
       (function () {
         "use strict";
 

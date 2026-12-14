@@ -66,7 +66,7 @@ Security audit - <date>
 Secrets:      gitleaks clean / exception: ...
 Dependencies: cargo audit clean / exception: ...
 Injection:    no shell, HTML escaped, paths confined
-Auth:         upload-only, token 128-bit, limits on (or "no server yet")
+Auth:         upload-only, mDNS name, run caps on (or "no server yet")
 DoS:          file/pixel/memory caps tested (or "no server yet")
 Privacy:      no telemetry, logs clean
 Threat model: docs/06-security.md updated? yes/no

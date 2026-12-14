@@ -9,7 +9,8 @@ folder on your Desktop.
 There are two ways to use it:
 
 1. **Drag a folder into the app** on the PC.
-2. **Scan a QR code with your phone** and pick photos there; they land on the PC.
+2. **Open `nottco.local` on your phone** (or scan the QR) and pick photos there; they land
+   on the PC.
 
 Nothing is uploaded to the internet.
 
@@ -79,32 +80,36 @@ Desktop\
 
 1. Make sure the phone and PC are on the **same Wi-Fi**.
 2. In the app, click **Phone** in the footer (or *Phone upload* in the menu).
-3. A **QR code** and a link appear. Scan the code with the phone camera.
+3. A **QR code** and the link `http://nottco.local/` appear. Scan the code, or type that
+   short name in the phone browser. If the name does not open, the sheet shows an IP
+   fallback to try.
 4. The phone opens a plain page: **Choose photos** → pick from the photo library.
 5. The phone uploads each photo, one request at a time, and says “1 photo sent.”
 6. The PC adds them to the list. With *Settings → Convert phone sends automatically*
    on (the default), it waits half a second for the last upload, then converts the set
    once.
-7. Press **Stop** in the sheet when finished. The link stops responding immediately.
+7. Press **Stop** in the sheet when finished. The listener closes and the name stops
+   resolving immediately.
 
 The format and quality are the ones already selected in the desktop menu. The phone page
 has no settings of its own on purpose: one place to choose, fewer mistakes.
 
 Why a web page on the phone? Because installing a native app just to send photos is
-slower than scanning a code. The page is served by your PC, only on your Wi-Fi. It is
-not a website on the internet.
+slower than scanning a code or typing a name. The page is served by your PC, only on your
+Wi-Fi. It is not a website on the internet.
 
 ### What the phone is allowed to send
 
 - Only `.heic` and `.heif` names.
 - Only files whose first bytes are a real HEIF container.
 - Up to 64 MB per photo, 96 MB per request, 20 photos per request.
-- The URL contains a random 128-bit token; a wrong token gets `404`.
-- Files wait under `%TEMP%\dropstation-uploads\<token>\` and are renamed with the same
+- At most 200 photos / 2 GB per server run.
+- Files wait under `%TEMP%\dropstation-uploads\<run>\` and are renamed with the same
   safe-name rules as desktop output.
 
-The server has no route that returns a photo. It accepts uploads and serves the page;
-that is all.
+Anyone on your Wi-Fi can open the page while the server is on. That is accepted on
+purpose: the server can only receive photos. It has no route that returns a file, lists a
+folder or runs a command.
 
 ## Optional: use it from outside the house (Phase 4)
 

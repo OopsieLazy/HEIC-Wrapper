@@ -13,3 +13,4 @@ and either fixed in the pass or explicitly deferred with a reason.
 | [2026-12-11-process](2026-12-11-process.md) | GitHub Flow, CI, templates, guardrails |
 | [2026-12-12-phase-2](2026-12-12-phase-2.md) | Desktop shell, monitor placement, security sign-off |
 | [2026-12-12-phase-3-lan](2026-12-12-phase-3-lan.md) | Phone server, upload validation, token, temp cleanup |
+| [2026-12-12-phase-3-friendly-url](2026-12-12-phase-3-friendly-url.md) | mDNS name, open upload-only model, run caps |

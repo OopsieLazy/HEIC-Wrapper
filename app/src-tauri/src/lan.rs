@@ -1,36 +1,48 @@
 //! Phone upload over the local network.
 //!
 //! The desktop app opens one TCP port on every interface, serves a plain HTML
-//! page, and accepts `multipart/form-data` posts. A random 16-byte token sits
-//! in the URL path, so another device on the same Wi-Fi cannot guess the
-//! endpoint. Uploaded files land in a per-run folder under the system temp
-//! directory and are then converted by the same core the desktop uses.
+//! page, and accepts `multipart/form-data` posts. It advertises the name
+//! `nottco.local` with mDNS, so a phone on the same Wi-Fi can type
+//! `http://nottco.local/` instead of reading an IP address and a long token.
 //!
-//! Nothing here trusts the phone:
+//! **Threat model:** the owner accepts that any device on the LAN can upload
+//! while the server is on. This is safe for the stated goal because the server
+//! is **upload-only**:
 //!
+//! - there is no route that reads, lists or downloads a file,
+//! - there is no shell, no arbitrary path and no client-chosen output folder,
 //! - only `.heic` / `.heif` names are accepted,
 //! - the first bytes must be a real ISO-BMFF `ftyp` box with a HEIF brand,
 //! - each file is capped at 64 MB and one request at 96 MB,
 //! - at most 20 files are kept per request,
+//! - a run accepts at most 200 files / 2 GB in total,
 //! - the name goes through [`heic_drop_core::paths::sanitize_stem`] and
 //!   [`heic_drop_core::paths::unique_target`].
+//!
+//! The remaining risk is abuse of the upload slot (spam, disk and CPU use), not
+//! access to the computer. The server is off until the user turns it on, and
+//! `Stop` closes the listener immediately.
 
 use axum::{
-    extract::{DefaultBodyLimit, Multipart, Path, State},
+    extract::{DefaultBodyLimit, Multipart, State},
     http::StatusCode,
     response::{Html, IntoResponse, Response},
     routing::{get, post},
     Router,
 };
 use heic_drop_core::paths;
+use mdns_sd::{ServiceDaemon, ServiceInfo};
 use qrcode::{render::svg, QrCode};
 use rand::RngCore;
 use serde::Serialize;
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     net::{IpAddr, Ipv4Addr, TcpListener, UdpSocket},
     path::PathBuf,
-    sync::{Arc, Mutex},
+    sync::{
+        atomic::{AtomicU64, AtomicUsize, Ordering},
+        Arc, Mutex,
+    },
 };
 use tauri::{AppHandle, Emitter};
 use tokio::sync::oneshot;
@@ -41,6 +53,17 @@ const MAX_FILE_BYTES: usize = 64 * 1024 * 1024;
 const MAX_REQUEST_BYTES: usize = 96 * 1024 * 1024;
 /// Largest number of photos kept from one request.
 const MAX_FILES: usize = 20;
+/// Most photos accepted across one server run.
+const MAX_SESSION_FILES: usize = 200;
+/// Most bytes accepted across one server run (2 GB).
+const MAX_SESSION_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+
+/// The mDNS hostname. The trailing dot is the DNS root, as mDNS requires.
+const PHONE_HOST: &str = "nottco.local.";
+/// The service type a browser can discover.
+const PHONE_SERVICE: &str = "_http._tcp.local.";
+/// The instance name shown in mDNS browsers.
+const PHONE_INSTANCE: &str = "Drop Station";
 
 /// The phone page, compiled into the binary.
 const PHONE_HTML: &str = include_str!("phone.html");
@@ -49,9 +72,9 @@ const PHONE_HTML: &str = include_str!("phone.html");
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LanInfo {
-    /// Full URL a phone can open, token included.
+    /// The short URL a phone should try first.
     pub url: String,
-    /// Just the address, so the page can show it without the token.
+    /// The IP URL, shown as a fallback if `nottco.local` does not resolve.
     pub address: String,
     /// The chosen port.
     pub port: u16,
@@ -59,10 +82,12 @@ pub struct LanInfo {
     pub qr_svg: String,
 }
 
-/// One running server. Dropping the sender asks the axum task to stop.
+/// One running server. Dropping the sender asks the axum task to stop; the
+/// mDNS daemon is shut down explicitly in `lan_stop`.
 struct Server {
     info: LanInfo,
     shutdown: oneshot::Sender<()>,
+    mdns: Option<ServiceDaemon>,
 }
 
 /// Tauri-managed state: either one server or none.
@@ -74,17 +99,21 @@ pub struct LanState {
 /// Everything an upload handler needs, shared across requests.
 struct UploadCtx {
     app: AppHandle,
-    token: String,
     dir: PathBuf,
     /// Names already handed out in this run, lowercase.
     used: Mutex<HashSet<String>>,
+    /// Files accepted in this run, for the session cap.
+    files: AtomicUsize,
+    /// Bytes accepted in this run, for the session cap.
+    bytes: AtomicU64,
 }
 
 /// Start the phone server, or return the running one.
 ///
-/// Binds an ephemeral port on `0.0.0.0`, so the phone can reach the desktop
-/// from the same network. The first start may trigger a Windows Firewall
-/// prompt: that prompt is for this listener.
+/// Tries port 80 first so the URL needs no port, then 8080, then an ephemeral
+/// port. It registers `nottco.local` with mDNS; if that fails, the returned URL
+/// falls back to the LAN IP and the server still works. The first start may
+/// trigger a Windows Firewall prompt for TCP and UDP 5353.
 #[tauri::command]
 pub async fn lan_start(
     app: AppHandle,
@@ -97,9 +126,7 @@ pub async fn lan_start(
         }
     }
 
-    let token = random_token();
-    let listener = TcpListener::bind((Ipv4Addr::UNSPECIFIED, 0))
-        .map_err(|error| format!("could not open a port: {error}"))?;
+    let listener = bind_listener()?;
     listener
         .set_nonblocking(true)
         .map_err(|error| format!("could not prepare the port: {error}"))?;
@@ -111,29 +138,44 @@ pub async fn lan_start(
         .map_err(|error| format!("could not hand the port to tokio: {error}"))?;
 
     let ip = lan_ip();
-    let url = format!("http://{ip}:{port}/u/{token}/");
+    let mdns = advertise(ip, port);
+
+    let ip_text = ip.to_string();
+    let host = if mdns.is_some() {
+        PHONE_HOST.trim_end_matches('.')
+    } else {
+        ip_text.as_str()
+    };
+    let url = if port == 80 {
+        format!("http://{host}/")
+    } else {
+        format!("http://{host}:{port}/")
+    };
+    let fallback = if port == 80 {
+        format!("http://{ip_text}/")
+    } else {
+        format!("http://{ip_text}:{port}/")
+    };
     let qr_svg = qr_svg(&url)?;
 
-    // One folder per server run. The token changes every run, so old uploads
-    // are never mixed into a new batch.
-    let dir = std::env::temp_dir()
-        .join("dropstation-uploads")
-        .join(&token);
+    // One folder per server run. The id only names the folder; it is not an
+    // authentication secret. A new run never mixes with an old one.
+    let run = run_id();
+    let dir = std::env::temp_dir().join("dropstation-uploads").join(&run);
     std::fs::create_dir_all(&dir)
         .map_err(|error| format!("could not create the upload folder: {error}"))?;
 
     let ctx = Arc::new(UploadCtx {
         app: app.clone(),
-        token: token.clone(),
         dir,
         used: Mutex::new(HashSet::new()),
+        files: AtomicUsize::new(0),
+        bytes: AtomicU64::new(0),
     });
 
     let router = Router::new()
-        .route("/", get(root_page))
-        .route("/u/{token}", get(phone_page))
-        .route("/u/{token}/", get(phone_page))
-        .route("/u/{token}/upload", post(upload))
+        .route("/", get(phone_page))
+        .route("/upload", post(upload))
         .with_state(ctx)
         .layer(DefaultBodyLimit::max(MAX_REQUEST_BYTES));
 
@@ -151,7 +193,7 @@ pub async fn lan_start(
 
     let info = LanInfo {
         url,
-        address: ip.to_string(),
+        address: fallback,
         port,
         qr_svg,
     };
@@ -161,6 +203,7 @@ pub async fn lan_start(
     *guard = Some(Server {
         info: info.clone(),
         shutdown: shutdown_tx,
+        mdns,
     });
     Ok(info)
 }
@@ -169,38 +212,58 @@ pub async fn lan_start(
 #[tauri::command]
 pub fn lan_stop(state: tauri::State<'_, LanState>) -> Result<(), String> {
     let mut guard = state.server.lock().map_err(|_| "phone state is poisoned")?;
-    if let Some(server) = guard.take() {
-        let _ = server.shutdown.send(());
+    if let Some(Server { shutdown, mdns, .. }) = guard.take() {
+        let _ = shutdown.send(());
+        if let Some(daemon) = mdns {
+            let _ = daemon.shutdown();
+        }
     }
     Ok(())
 }
 
-/// A tiny explanatory page for anyone who opens the bare address.
-async fn root_page() -> Html<&'static str> {
-    Html(
-        "<!doctype html><meta charset=\"utf-8\"><title>Drop Station</title>\
-         <p style=\"font:16px system-ui;padding:24px\">Open the link shown in \
-         Drop Station on the desktop.</p>",
-    )
+/// Bind the first free port from the preferred list.
+///
+/// Port 80 makes the URL just `http://nottco.local/`. On Windows that normally
+/// works for a normal user; on Linux it will usually fail and 8080 is used.
+fn bind_listener() -> Result<TcpListener, String> {
+    let mut last_error = String::new();
+    for port in [80u16, 8080, 0] {
+        match TcpListener::bind((Ipv4Addr::UNSPECIFIED, port)) {
+            Ok(listener) => return Ok(listener),
+            Err(error) => last_error = error.to_string(),
+        }
+    }
+    Err(format!("could not open a port: {last_error}"))
 }
 
-/// The phone page. It reads the token from its own path.
+/// Publish `nottco.local` for this run. A failure is not fatal: the caller
+/// falls back to the IP URL.
+fn advertise(ip: IpAddr, port: u16) -> Option<ServiceDaemon> {
+    let daemon = ServiceDaemon::new().ok()?;
+    let service = ServiceInfo::new(
+        PHONE_SERVICE,
+        PHONE_INSTANCE,
+        PHONE_HOST,
+        ip,
+        port,
+        None::<HashMap<String, String>>,
+    )
+    .ok()?;
+    daemon.register(service).ok()?;
+    Some(daemon)
+}
+
+/// The phone page. There is no token: the server is intentionally open to the
+/// LAN, and it has no route that exposes the computer.
 async fn phone_page() -> Html<&'static str> {
     Html(PHONE_HTML)
 }
 
 /// Receive one multipart request of photos.
-async fn upload(
-    State(ctx): State<Arc<UploadCtx>>,
-    Path(token): Path<String>,
-    mut multipart: Multipart,
-) -> Response {
-    if token != ctx.token {
-        return (StatusCode::NOT_FOUND, "not found").into_response();
-    }
-
+async fn upload(State(ctx): State<Arc<UploadCtx>>, mut multipart: Multipart) -> Response {
     let mut saved: Vec<PathBuf> = Vec::new();
     let mut skipped = 0usize;
+    let mut limited = false;
 
     while let Ok(Some(field)) = multipart.next_field().await {
         if saved.len() >= MAX_FILES {
@@ -224,13 +287,32 @@ async fn upload(
             continue;
         }
 
+        let files = ctx.files.load(Ordering::Relaxed);
+        let total = ctx.bytes.load(Ordering::Relaxed);
+        if files >= MAX_SESSION_FILES || total + bytes.len() as u64 > MAX_SESSION_BYTES {
+            limited = true;
+            skipped += 1;
+            continue;
+        }
+
         match save_upload(&ctx, &name, &bytes).await {
-            Ok(path) => saved.push(path),
+            Ok(path) => {
+                ctx.files.fetch_add(1, Ordering::Relaxed);
+                ctx.bytes.fetch_add(bytes.len() as u64, Ordering::Relaxed);
+                saved.push(path);
+            }
             Err(_) => skipped += 1,
         }
     }
 
     if saved.is_empty() {
+        if limited {
+            return (
+                StatusCode::TOO_MANY_REQUESTS,
+                "Upload limit reached for this session.",
+            )
+                .into_response();
+        }
         let text = if skipped == 0 {
             "No photos were uploaded.".to_string()
         } else {
@@ -309,8 +391,9 @@ fn looks_like_heic(bytes: &[u8]) -> bool {
     BRANDS.iter().any(|known| brand == known.as_slice())
 }
 
-/// 16 random bytes as 32 lowercase hex characters.
-fn random_token() -> String {
+/// 16 random bytes as 32 lowercase hex characters, used only to name the
+/// per-run temp folder. It is not an authentication secret.
+fn run_id() -> String {
     let mut bytes = [0u8; 16];
     rand::thread_rng().fill_bytes(&mut bytes);
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
@@ -331,7 +414,7 @@ fn lan_ip() -> IpAddr {
         .unwrap_or(IpAddr::V4(Ipv4Addr::LOCALHOST))
 }
 
-/// Render the URL as a standalone SVG.
+/// Render a URL as a complete SVG QR code.
 fn qr_svg(text: &str) -> Result<String, String> {
     let code = QrCode::new(text.as_bytes())
         .map_err(|error| format!("could not build the QR code: {error}"))?;

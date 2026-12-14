@@ -21,10 +21,13 @@ folder (Phase 2).
   **native title-bar menu** for Format, Quality, Display, Corner, Save to and
   Settings; live rows, reveal/copy/open fallbacks, and per-display/per-corner
   placement. Drag-out is still open (ADR-0009).
-- Phase 3 phone upload (`app/src-tauri/src/lan.rs`, `phone.html`): ephemeral
-  axum server with a 128-bit URL token, SVG QR code, plain HTML + ES5 phone
-  page, HEIC/HEIF validation, per-file/request/count limits, and temp uploads
-  that auto-convert (optional) into the normal timestamped batch.
+- Phase 3 phone upload (`app/src-tauri/src/lan.rs`, `phone.html`): axum server that
+  advertises `http://nottco.local/` with mDNS, prefers port 80, and falls back to 8080,
+  an OS-chosen port, or the IP URL. The server is upload-only and capped (64 MB per
+  file, 96 MB per request, 20 files per request, 200 files / 2 GB per run); a plain
+  HTML + ES5 phone page sends one XHR per file, and uploads auto-convert (optional)
+  into the normal timestamped batch. No token: LAN uploads are accepted by design
+  (ADR-0011).
 - `docs/08-design.md` records the menu-driven 300 × 210 direction and why the
   menu is native rather than HTML.
 

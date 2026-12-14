@@ -156,20 +156,26 @@ Linux:   ~/.config/heic-drop/config.json
 }
 ```
 
-Phone server contract, unchanged from Phase 0:
+Phone server contract (amended in Phase 3 by ADR-0011):
 
-- Bind only while the receiver is on; stop on button or idle timeout.
-- URL shape: `http://<lan-ip>:<port>/u/<32-hex-token>`.
+- Bind only while the receiver is on; stop on the button.
+- URL shape: `http://nottco.local/` when mDNS works and port 80 is free. If port 80 is
+  taken, `http://nottco.local:8080/`; if the OS picks a port, the same host with `:port`.
+  If mDNS fails, `http://<lan-ip>/` or `http://<lan-ip>:<port>/`.
 - **LAN IP choice:** prefer the private IPv4 (10/8, 172.16/12, 192.168/16) of the
   interface that owns the default route. Ignore VPN, Hyper-V, Docker and loopback
   adapters. If more than one candidate remains, show a picker.
-- Routes: `GET /u/<token>` (page), `POST /u/<token>/upload` (multipart). Nothing else.
-  No route returns file bytes.
+- **Name:** advertise `nottco.local` with mDNS (`mdns-sd`), service `_http._tcp.local.`,
+  instance `Drop Station`. A failed advertisement falls back to the IP URL; it never
+  blocks uploads.
+- Routes: `GET /` (the phone page), `POST /upload` (multipart). Nothing else. No route
+  returns file bytes.
 - Response headers: `Referrer-Policy: no-referrer`, `Cache-Control: no-store`,
   `X-Content-Type-Options: nosniff`, a self-only `Content-Security-Policy`.
 - Limits checked **before** decode: files per batch, bytes per file, total bytes,
   pixels, memory. The same `ConvertOptions` caps apply.
-- Wrong/expired token → `404`. Oversized upload → `413`. Bad multipart → `400`.
+- A server run accepts at most 200 files / 2 GB. Over the run cap → `429`. Oversized
+  upload → `413`. Bad multipart → `400`.
 
 ## Metadata by format (measured)
 

@@ -111,7 +111,7 @@ PowerShell runs used for the evidence above:
 11. Phone: Android Chrome upload works. (Unverified on hardware.)
 12. Phone: upload 20 photos in one go → all arrive. (Limit implemented, not measured.)
 13. Stop receiver → URL stops responding. (**Verified**, `curl` exit 7.)
-14. Wrong token → 404, no file written. (**Verified.**)
+14. Address that does not exist → `404`; no file written. (**Verified.**)
 15. Oversized upload → rejected with a clear message. (Limits implemented, not measured
     on a phone; the 64 MB per-file and 96 MB per-request caps are enforced before write.)
 16. Turn Wi-Fi off → LAN page unreachable, desktop conversion still works.
@@ -144,26 +144,43 @@ Run inside `app/` on Windows:
 Still unverified: Linux compositor corners, 125% / 150% scaling, and drag-out (not built
 yet).
 
-### Phone upload checks (2026-12-12)
+### Phone upload checks (2026-12-12, friendly URL)
 
-1. Click **Phone** → a sheet opens with an SVG QR code and a URL such as
-   `http://192.168.2.56:61353/u/9b2608…/`. **Observed.**
-2. Stop and start again → a new port **and** a new token. **Observed:** `60164` →
-   `61353`, different token.
-3. Open the URL in a real Chromium at 800 px → the page renders cleanly with no console
+1. Click **Phone** → a sheet opens with an SVG QR code, the URL `http://nottco.local/`,
+   and the IP fallback underneath. **Observed:** port 80 was free, so the URL has no
+   port; the hint reads `Same Wi-Fi. If nottco.local fails, use http://192.168.2.56/`.
+2. `Resolve-DnsName nottco.local` → an `A` record for `192.168.2.56`. **Observed.**
+3. `GET http://nottco.local/` and `GET http://192.168.2.56/` → both `200` and the same
+   page. **Observed.**
+4. Open the URL in a real Chromium at 800 px → the page renders cleanly with no console
    errors. **Observed.**
-4. Pick a real HEIC → the page reports `1 photo sent.` and the desktop list updates.
-   **Observed** with `IMG_3137.HEIC`; auto-convert produced `2026-12-12_1058`.
-5. Wrong token → `404 not found`, no file written. **Observed.**
-6. Text file renamed to `.HEIC` → `400 No HEIC photos were accepted (1 rejected).`, and
+5. Pick a real HEIC → the page reports `1 photo sent.` and the desktop list updates.
+   **Observed** with `IMG_3139.HEIC`; auto-convert produced a 3.9 MB JPEG.
+6. Attack surface: `GET /upload` → `405`; `GET /secret` and `GET /C:/Windows/win.ini` →
+   `404`. **Observed:** no route reads a file.
+7. Text file renamed to `.HEIC` → `400 No HEIC photos were accepted (1 rejected).`, and
    the temp folder kept only the real file. **Observed.**
-7. **Stop** → the old URL refuses connections (`curl` exit 7). **Observed.**
-8. Close the sheet with `×` → the server keeps running and the **Phone** button stays
-   green; reopening the sheet shows the same URL.
+8. **Stop** → the IP refuses connections (`curl` exit 7) and `nottco.local` no longer
+   resolves (`curl` exit 6). **Observed.**
+9. Start again → the name resolves and the page answers `200` without restarting the app.
+   **Observed.**
+10. Close the sheet with `×` → the server keeps running and the **Phone** button stays
+    green; reopening the sheet shows the same URL.
 
 Not yet verified on hardware: a real iPhone (Safari may transcode HEIC to JPEG, which the
-server rejects) and a real Android phone. Oversized-request and 20-photo tests were not
-run; the limits are enforced in code but not measured on a phone.
+server rejects), a real Android phone, and Android versions before 12 (which may not
+resolve `.local`; the IP fallback is the answer). Oversized-request, 20-photo and
+200-file / 2 GB run-cap tests were not run; the limits are enforced in code but not
+measured on a phone.
+
+### Phone cannot connect at all
+
+Check Windows Firewall first. A dismissed first-run prompt can create **Block** rules named
+`Drop Station` for the app on TCP and UDP (Private profile). A Block rule wins over any
+Allow rule, so delete it and add an Allow rule for the app, or re-enable it in
+**Windows Security → Firewall & network protection → Allow an app through firewall**.
+Then retry `http://192.168.2.56/` first: if the IP works but `nottco.local` does not, the
+phone or the router is filtering multicast DNS (UDP 5353), and the IP URL is the fallback.
 
 ## Performance measurement
 

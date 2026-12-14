@@ -690,6 +690,10 @@ async function startPhone() {
     state.phoneOn = true;
     el.qrBox.innerHTML = info.qrSvg || "";
     el.phoneUrl.textContent = info.url || "";
+    el.phoneHint.textContent =
+      info.address && info.address !== info.url
+        ? `Same Wi-Fi. If nottco.local fails, use ${info.address}`
+        : "Same Wi-Fi. Scan the QR or type the link.";
     el.phoneBtn.classList.add("on");
     toast("Phone upload ready");
   } catch (error) {

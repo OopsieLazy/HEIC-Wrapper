@@ -1,6 +1,7 @@
 # ADR-0003 — Phone transfer: local HTTP page, not a hosted website
 
-- **Status:** Accepted (2026-12-10)
+- **Status:** Accepted (2026-12-10); address and token amended by
+  [ADR-0011](0011-friendly-lan-name.md)
 - **Deciders:** owner, agent
 
 ## Context

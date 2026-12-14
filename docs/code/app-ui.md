@@ -252,6 +252,9 @@ file named `<img onerror=…>` is displayed literally, not parsed as HTML.
 4. Put `info.qrSvg` into the QR box with `innerHTML` — this is the one place HTML is
    inserted, and the string comes from the Rust QR renderer, not from user input.
 5. Set the URL text, turn the Phone button green (`.on`).
+6. Set the hint: if `info.address` differs from `info.url`, show
+   `Same Wi-Fi. If nottco.local fails, use <address>`; otherwise the plain "scan or type"
+   line. The IP fallback matters on phones that cannot resolve `.local`.
 
 On failure the sheet stays open and shows the error, so the user is not left with a silent
 button.

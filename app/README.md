@@ -45,18 +45,21 @@ is emitted to the page as `menu-action`; the page owns the settings and persists
 
 ## Phone upload
 
-`src-tauri/src/lan.rs` is an axum server on an ephemeral `0.0.0.0` port:
+`src-tauri/src/lan.rs` is an axum server that advertises `nottco.local` with mDNS and
+listens on port 80 (or 8080, or an OS-chosen port):
 
-- 128-bit random token in the URL path, `/u/<token>/`, regenerated with a new port each
-  time the server starts.
+- The phone URL is `http://nottco.local/`; the sheet also shows an IP fallback for phones
+  that cannot resolve `.local`.
+- Open to the LAN by design, with no token. The server is upload-only: no route reads,
+  lists or downloads a file, so a stranger can only receive an upload slot (ADR-0011).
 - `src-tauri/src/phone.html` is the plain HTML + ES5 phone page. It is compiled into the
   binary with `include_str!` and sends one XHR per file to a relative `upload` URL.
 - Uploads are HEIC/HEIF only, with a real `ftyp`/brand check, 64 MB per file, 96 MB per
-  request, and 20 files per request.
-- Files land under `%TEMP%\dropstation-uploads\<token>\`, written as `.part` then renamed.
+  request, 20 files per request, and 200 files / 2 GB per server run.
+- Files land under `%TEMP%\dropstation-uploads\<run>\`, written as `.part` then renamed.
 - The server emits `phone-upload` with the saved paths; the page adds them to the list
   and, if auto-convert is on, converts the set once after a 500 ms quiet period.
-- `Stop` drops the shutdown sender and the listener closes. Closing the sheet only hides
+- `Stop` closes the listener and withdraws the mDNS name. Closing the sheet only hides
   it; the server keeps running.
 
 ## Layout
@@ -114,6 +117,6 @@ recompiling Rust.
 
 - The UI never touches the filesystem; it calls Rust commands.
 - No analytics, no remote fonts, no third-party scripts.
-- The phone server never returns a file and never logs the token.
+- The phone server never returns a file and never logs a file's contents.
 - Drag-out to the desktop is still required before Phase 2 is "done"
   (ADR-0009); the current pass ships the list plus reveal/open/copy.

@@ -4,9 +4,9 @@ Read in this order the first time. Each file is written in plain words.
 
 **Current phase:** Phase 1 complete (conversion engine + CLI). Phase 2 is a **300 × 210**
 widget with a native title-bar menu and per-display/per-corner placement; drag-out is still
-open. Phase 3 phone upload is built: a token-gated LAN page, QR code, and HEIC-only uploads
-that auto-convert. Real-phone testing and idle auto-stop remain open. See
-[02-roadmap.md](02-roadmap.md) for the live status.
+open. Phase 3 phone upload is built: the LAN page lives at `http://nottco.local/` over
+mDNS, accepts HEIC-only uploads, and auto-converts. Real-phone testing and idle auto-stop
+remain open. See [02-roadmap.md](02-roadmap.md) for the live status.
 
 | # | File | Purpose |
 | --- | --- | --- |

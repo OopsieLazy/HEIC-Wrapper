@@ -82,7 +82,7 @@ Tauri 2 desktop app (native window, system webview)
 │  ├─ encode  : JPEG q95 4:4:4 / WebP / PNG
 │  ├─ meta    : EXIF, ICC (Display P3), orientation, mtime
 │  ├─ queue   : bounded workers, atomic .part→rename
-│  ├─ server  : local axum page + QR + token     [ADR-0003]
+│  ├─ server  : local axum page + mDNS + QR      [ADR-0003/0011]
 │  └─ dnd     : scrollable results list, drag rows to Desktop/folder [ADR-0006]
 └─ output → Desktop\HEIC Converted\<timestamp>\  [ADR-0004]
 ```
@@ -183,10 +183,12 @@ in the PR, the PR is blocked and an ADR records the risk and the owner's decisio
 
 ### 9.4 Authentication and access (when the server exists)
 
-- [ ] The server is upload-only: no route returns file bytes, no directory listing.
-- [ ] Token is at least 128 bits, compared in constant time, and expires.
-- [ ] Token and PIN are rotated per session and invalidated on stop.
-- [ ] Wrong token returns `404`, not a hint.
+- [ ] The server is upload-only: no route returns file bytes, no directory listing,
+      no shell, no client-chosen path.
+- [ ] Open LAN uploads are accepted only with compensating caps; if a token or PIN is
+      used, it is at least 128 bits and expires.
+- [ ] Tokens and PINs are rotated per session and invalidated on stop.
+- [ ] An unknown address returns `404`, not a hint.
 - [ ] Rate limits and per-session file/byte caps are enforced **before** decode.
 - [ ] Server binds only while the receiver is on; tunnel mode is off by default and
       requires a PIN.
@@ -213,7 +215,7 @@ Security audit — <date>
 Secrets:      gitleaks clean / exception: ...
 Dependencies: cargo audit clean / exception: ...
 Injection:    no shell, HTML escaped, paths confined
-Auth:         upload-only, token 128-bit, limits on
+Auth:         upload-only, mDNS name, run caps on (or "no server yet")
 DoS:          file/pixel/memory caps tested
 Privacy:      no telemetry, logs clean
 Threat model: docs/06-security.md updated? yes/no

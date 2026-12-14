@@ -95,16 +95,21 @@ Built 2026-12-12:
 - Start/stop receiver from the title-bar menu or the `Phone` button; LAN IP detection;
   SVG QR code.
 - Plain HTML + ES5 phone page: pick photos, upload one XHR per file, per-file result.
-- 128-bit token in the URL, rotated on every start; auto-convert after the last upload.
+- Friendly LAN address `http://nottco.local/` via mDNS, port 80 preferred, 8080 and an
+  ephemeral port as fallbacks; IP fallback shown in the sheet (ADR-0011).
+- Open LAN uploads with no token, made safe by an upload-only server and run caps;
+  auto-convert after the last upload.
 - Upload limits: HEIC/HEIF only, real `ftyp`/brand check, 64 MB per file, 96 MB per
-  request, 20 files per request; names sanitised and made unique.
-- Temp upload folder under `%TEMP%\dropstation-uploads\<token>\`; files then convert to
+  request, 20 files per request, 200 files / 2 GB per run; names sanitised and unique.
+- Temp upload folder under `%TEMP%\dropstation-uploads\<run>\`; files then convert to
   the normal timestamped batch.
 
 Still open:
 
 - Real iPhone and Android hardware tests. Safari may transcode HEIC→JPEG, which the
   server currently rejects.
+- Android versions before 12 may not resolve `.local`; confirm the IP fallback works
+  there.
 - Idle auto-stop. The server runs until `Stop` or app exit.
 - A clear firewall hint before the first `0.0.0.0` bind.
 - A CSP header on the served phone page (the desktop page also still has no CSP).
@@ -114,7 +119,7 @@ Exit (unchanged): iPhone and Android both upload 10+ photos to a new timestamped
 ## Phase 4 — Optional tunnel
 
 - Detect `cloudflared`; show a copy-paste command; never auto-run.
-- Force PIN + rotate token when tunnel mode is on.
+- Force a PIN when tunnel mode is on, since the LAN listener is open by design.
 - Document Cloudflare's ~100 MB request cap and privacy implications.
 
 Exit: upload works from outside the LAN, and turning it off restores LAN-only.

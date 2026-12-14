@@ -2,9 +2,10 @@
 
 ## What this file is
 
-The page a phone opens after scanning the QR code. It is one self-contained HTML file:
-markup, a few CSS rules, and about 80 lines of ES5. No framework, no bundler, no remote
-asset. `lan.rs` compiles it into the binary with `include_str!`.
+The page a phone opens after scanning the QR code, or types `http://nottco.local/`. It is
+one self-contained HTML file: markup, a few CSS rules, and about 80 lines of ES5. No
+framework, no bundler, no remote asset. `lan.rs` compiles it into the binary with
+`include_str!`.
 
 The owner asked for a "super basic pre-AI HTML page with minimal JS". That is why it looks
 like a page from 2012 and not like a landing page.
@@ -82,14 +83,16 @@ No state library. These four variables are all the page needs.
 var uploadUrl = location.pathname.replace(/\/?$/, "/") + "upload";
 ```
 
-The page is served at `/u/<token>/`. The `POST` route is `/u/<token>/upload`.
+The page is served at `/`, so the `POST` route is `/upload`. Deriving it from the pathname
+instead of hard-coding means the same page also works if it is ever mounted under a prefix.
 
 - `location.pathname` never includes the query string or fragment.
-- `replace(/\/?$/, "/")` normalises both `/u/token` and `/u/token/` to end in exactly one
-  slash.
-- Appending `"upload"` gives a **relative** URL, so the token is preserved automatically.
+- `replace(/\/?$/, "/")` normalises a path with or without a trailing slash to end in
+  exactly one.
+- Appending `"upload"` gives a **relative** URL.
 
-Hard-coding `/upload` would lose the token and get a 404.
+Hard-coding `"/upload"` would also work today, but the relative form keeps the page
+independent of the route. It is one line and one less thing to change if the route moves.
 
 ### Helpers
 
@@ -205,7 +208,7 @@ input.addEventListener("change", function () {
 | Situation | What the user sees |
 | --- | --- |
 | Server stopped mid-upload | `photo.HEIC — network error` |
-| Wrong or expired token | `photo.HEIC — not found` (the 404 body) |
+| Request over the session cap | `photo.HEIC — Upload limit reached for this session.` |
 | Renamed non-HEIC | `photo.HEIC — No HEIC photos were accepted (1 rejected).` |
 | Some photos good, some bad | “2 sent, 1 failed.” plus one red line per bad file |
 
@@ -225,8 +228,8 @@ the file again.
 
 - **`label for="files"`** — the tap target is the label, not the hidden input.
 - **`clip: rect(0 0 0 0)`** — hides the input without disabling it.
-- **`location.pathname.replace(/\/?$/, "/")`** — keeps the token in the relative upload
-  URL.
+- **`location.pathname.replace(/\/?$/, "/")`** — builds the upload URL relative to the page
+  path instead of hard-coding a route.
 - **`total - queue.length`** — the current index after `shift()`.
 - **`onload` vs `onerror`** — HTTP errors are `onload`; only network failures are
   `onerror`.

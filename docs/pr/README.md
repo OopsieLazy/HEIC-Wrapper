@@ -28,3 +28,4 @@ Rules:
 | [0002](0002-phase-1-converter.md) | Phase 1 converter and CLI | `feat/0002-phase-1-converter` | Stacked on 0001 |
 | [0003](0003-desktop-shell.md) | Desktop shell and monitor placement | `feat/0003-desktop-shell` | Stacked on 0002 |
 | [0004](0004-lan-upload.md) | Phone upload over the LAN | `feat/0004-lan-upload` | Stacked on 0003 |
+| [0005](0005-friendly-phone-url.md) | Friendly `nottco.local` phone URL, open upload-only model | `feat/0005-friendly-phone-url` | Stacked on 0004 |
