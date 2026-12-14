@@ -1,7 +1,7 @@
 # 03 — Implementation
 
 This is how the code is actually built. Phase 1 shipped the GUI-free `core/` crate and
-its CLI; the Tauri app and phone server are still to come.
+its CLI; Phase 2 added the Tauri shell and Phase 3 the phone server.
 
 ## Repository layout (Phase 1)
 
@@ -138,44 +138,32 @@ Per-file failures are **values** inside the report, not errors of the batch.
 
 ## Settings and phone server (Phase 2+)
 
-Not built yet. The intended shape is stored in the OS app-config folder, never in the
-repo:
+Settings are stored by the webview in `localStorage` under the `dropstation.*` keys, not in
+a JSON file. The app remembers format, quality, overwrite, open-when-done, phone
+auto-convert and the last output root. Window placement is applied from the menu and is not
+persisted yet.
 
-```
-Windows: %APPDATA%\heic-drop\config.json
-Linux:   ~/.config/heic-drop/config.json
-```
+Phone server contract (amended in Phase 3 by ADR-0011; idle stop in PR6):
 
-```json
-{
-  "last_format": "jpeg",
-  "jpeg_quality": 95,
-  "overwrite": false,
-  "server_port": 47832,
-  "auto_stop_minutes": 10
-}
-```
-
-Phone server contract (amended in Phase 3 by ADR-0011):
-
-- Bind only while the receiver is on; stop on the button.
+- Bind only while the receiver is on; stop on the button or after ten idle minutes.
 - URL shape: `http://nottco.local/` when mDNS works and port 80 is free. If port 80 is
   taken, `http://nottco.local:8080/`; if the OS picks a port, the same host with `:port`.
   If mDNS fails, `http://<lan-ip>/` or `http://<lan-ip>:<port>/`.
-- **LAN IP choice:** prefer the private IPv4 (10/8, 172.16/12, 192.168/16) of the
-  interface that owns the default route. Ignore VPN, Hyper-V, Docker and loopback
-  adapters. If more than one candidate remains, show a picker.
+- **LAN IP choice:** `lan_ip()` asks the OS which local IPv4 it would use for an outbound
+  route. It does not enumerate adapters or show a picker; the sheet shows the result and
+  the IP fallback, so a wrong choice is visible.
 - **Name:** advertise `nottco.local` with mDNS (`mdns-sd`), service `_http._tcp.local.`,
   instance `Drop Station`. A failed advertisement falls back to the IP URL; it never
   blocks uploads.
 - Routes: `GET /` (the phone page), `POST /upload` (multipart). Nothing else. No route
   returns file bytes.
-- Response headers: `Referrer-Policy: no-referrer`, `Cache-Control: no-store`,
-  `X-Content-Type-Options: nosniff`, a self-only `Content-Security-Policy`.
+- Response headers: none are added yet. A self-only CSP is still open (A5).
 - Limits checked **before** decode: files per batch, bytes per file, total bytes,
   pixels, memory. The same `ConvertOptions` caps apply.
 - A server run accepts at most 200 files / 2 GB. Over the run cap → `429`. Oversized
   upload → `413`. Bad multipart → `400`.
+- Uploads wait in `%TEMP%\dropstation-uploads\<run>\`. The current run is deleted on a
+  clean exit; folders older than 24 hours are swept at the next start.
 
 ## Metadata by format (measured)
 

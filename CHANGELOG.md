@@ -28,8 +28,21 @@ folder (Phase 2).
   HTML + ES5 phone page sends one XHR per file, and uploads auto-convert (optional)
   into the normal timestamped batch. No token: LAN uploads are accepted by design
   (ADR-0011).
+- Ten-minute idle auto-stop and temp-upload cleanup: the listener and mDNS name are
+  withdrawn when no request arrives, the page is told with `phone-stopped`, the current
+  run folder is deleted on a clean exit, and crash leftovers are swept after 24 hours.
+- New app icon (`app/src-tauri/app-icon.svg`): the lower half of the green diamond, a
+  rounded downward triangle, folded into origami facets with crease lines. No lettering or
+  separate arrow. Generated into every Tauri icon size.
 - `docs/08-design.md` records the menu-driven 300 × 210 direction and why the
   menu is native rather than HTML.
+
+### Fixed
+
+- Batch folders on Windows were named in UTC because `jiff` lacked a time-zone database.
+  Enabling `tzdb-bundle-platform` restores the local-time name.
+- A rebuilt exe kept the previous icon because `build.rs` did not watch `icons/icon.ico`.
+  It now declares `rerun-if-changed`, so regenerated icons are always re-embedded.
 
 ### Changed
 

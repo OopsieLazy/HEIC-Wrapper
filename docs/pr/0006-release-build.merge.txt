@@ -1,0 +1,7 @@
+feat: stop idle receivers and ship a release build (#6)
+
+Stop the phone server after ten idle minutes, withdraw the mDNS name,
+and tell the page so the Phone button turns off. Delete the run's temp
+upload folder on a clean exit and sweep crash leftovers after 24 hours.
+Add the Git-orange H + download icon and build the Windows release
+bundle (NSIS installer and MSI).

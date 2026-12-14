@@ -22,8 +22,8 @@ row to the Desktop is still required by ADR-0009 before the phase is done.
 
 **Phase 3 — phone upload, built (2026-12-12, hardware test open).** A phone on the same
 Wi-Fi opens `http://nottco.local/` (or scans the QR) and sends HEIC photos; uploads land
-in a timestamped batch on the PC. A real iPhone/Android test and idle auto-stop are still
-open.
+in a timestamped batch on the PC. The receiver stops after ten idle minutes, and its temp
+copies are removed when the app exits. A real iPhone/Android test is still open.
 
 Phase 1 evidence on the owner's 316-photo corpus:
 

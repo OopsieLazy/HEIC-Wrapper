@@ -35,6 +35,9 @@ protect is the PC and its files, not the upload slot.
 7. **Withdraw the name on Stop**, together with closing the listener.
 8. **Tunnel mode will require a PIN** (Phase 4), because there is no LAN token left to
    rely on once traffic crosses the internet.
+9. **Stop after ten idle minutes and delete the run's temp folder on exit**, so neither a
+   forgotten listener nor its copies outlive the session. A crash is covered by removing
+   folders older than 24 hours at the next start.
 
 ## Consequences
 
@@ -50,7 +53,8 @@ protect is the PC and its files, not the upload slot.
 **Bad**
 
 - Any device on the Wi-Fi can upload while the server is on. Spam and disk use are
-  bounded only by the run caps and by the user pressing Stop.
+  bounded by the run caps, by the ten-minute idle stop, and by the user pressing Stop.
+
 - mDNS depends on the network: some routers block multicast, Windows Firewall may block
   UDP 5353, and Android before 12 may not resolve `.local`. The IP fallback is the
   escape hatch.

@@ -24,7 +24,7 @@ heic-drop-core = { path = "../../core" }
 # Phone upload server. Axum 0.8 with the multipart extractor; tokio for the
 # listener, file writes and the shutdown channel.
 axum = { version = "0.8", features = ["multipart"] }
-tokio = { version = "1", features = ["net", "fs", "sync", "rt-multi-thread"] }
+tokio = { version = "1", features = ["net", "fs", "sync", "rt-multi-thread", "time"] }
 
 # QR code as SVG. Only the SVG renderer is enabled; no image encoder.
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }

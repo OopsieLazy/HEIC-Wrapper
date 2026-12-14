@@ -681,7 +681,7 @@ async function startPhone() {
 
   el.phoneUrl.textContent = "Starting…";
   el.phoneHint.textContent = "Same Wi-Fi. Scan or type the link.";
-  el.qrBox.innerHTML = "";
+  el.qrBox.replaceChildren();
   showPhoneSheet();
 
   try {
@@ -768,6 +768,18 @@ function onPhoneUpload(event) {
   }
 }
 
+// Rust stops the receiver after ten idle minutes and tells the page. That is
+// why the button can turn itself off without the user clicking anything.
+function onPhoneStopped() {
+  state.phoneOn = false;
+  state.phoneInfo = null;
+  el.qrBox.replaceChildren();
+  el.phoneUrl.textContent = "";
+  el.phoneBtn.classList.remove("on");
+  hidePhoneSheet();
+  toast("Phone upload stopped after 10 idle minutes");
+}
+
 /* ---------- wiring ---------- */
 
 function wireUi() {
@@ -842,6 +854,11 @@ async function boot() {
     await listen("phone-upload", onPhoneUpload);
   } catch (error) {
     console.error("phone listener failed:", error);
+  }
+  try {
+    await listen("phone-stopped", onPhoneStopped);
+  } catch (error) {
+    console.error("phone stop listener failed:", error);
   }
 
   getCurrentWebview()

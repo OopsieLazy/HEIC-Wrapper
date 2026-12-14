@@ -211,6 +211,15 @@ Phone upload                                      ×
 - Shape: 16 px window, 12 px panels, 8 px buttons, 6 px small buttons, 5 px rows.
 - No token is a gradient stop. There is no shadow token.
 
+## App icon
+
+`app/src-tauri/app-icon.svg` is the source. It is the **lower half of the green diamond**:
+a rounded downward triangle with no lettering and no separate arrow. The triangle is split
+into four folded planes with crease lines and light-from-upper-left shading, so it reads as
+folded paper; the shape itself is the download mark. It borrows the Git logo's diamond
+geometry without copying its colours or branch lines. `npx tauri icon
+src-tauri/app-icon.svg` regenerates the ICO, ICNS, PNG and Windows Store sizes.
+
 ## Research
 
 Sources read for the first design pass (2026-12-11):
@@ -244,8 +253,9 @@ the product.
 - **iOS picker may transcode.** Safari can hand the page a JPEG even when the user picks a
   HEIC. The server only accepts HEIC, so this needs a real-iPhone test and, if it happens,
   either JPEG support or a note in the phone page.
-- **No idle auto-stop** yet. The server runs until `Stop` or app exit. The roadmap's
-  auto-stop remains open.
+- **Idle auto-stop is in place.** Ten minutes without a request closes the listener and
+  withdraws the mDNS name. Temp upload folders are removed on a clean exit, and crash
+  leftovers are swept after 24 hours.
 - **Firewall prompt**: the first `Phone` click opens a socket on `0.0.0.0`, so Windows
   may ask once. The app does not yet show an in-app hint before that prompt.
 - **CSP**: `security.csp` is still `null` because the page is local. Set a strict policy

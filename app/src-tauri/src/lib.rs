@@ -552,6 +552,11 @@ pub fn run() {
             lan::lan_start,
             lan::lan_stop
         ])
-        .run(tauri::generate_context!())
-        .expect("failed to run Drop Station");
+        .build(tauri::generate_context!())
+        .expect("failed to build Drop Station")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                lan::cleanup_on_exit(app);
+            }
+        });
 }
