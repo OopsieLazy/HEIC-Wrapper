@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Least privilege for every job's GITHUB_TOKEN. Third-party actions are pinned
+# to full commit SHAs. See docs/adr/0010-engineering-process.md.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# The PR-title check lives in pr-title.yml so it also re-runs when a title is
+# edited, without re-running this whole workflow.
+
+jobs:
+  security:
+    # Security is the first gate: secrets, then vulnerable dependencies.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+      # The gitleaks binary itself, not an action: pinned version, checked
+      # against the checksum published with that release.
+      - name: Secret scan (gitleaks, full history)
+        env:
+          GITLEAKS_VERSION: 8.28.0
+          GITLEAKS_SHA256: a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb
+        run: |
+          curl -sSLf -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --redact --verbose --no-banner --exit-code 1 .
+      # The process PR lands before the crate; a docs-only tree has no core/.
+      # Skip the Rust steps instead of failing on a missing directory.
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        if: hashFiles('core/Cargo.toml') != ''
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: hashFiles('core/Cargo.toml') != ''
+        with:
+          workspaces: core -> target
+      - name: cargo audit (RustSec advisories)
+        if: hashFiles('core/Cargo.toml') != ''
+        working-directory: core
+        run: |
+          cargo install cargo-audit --version 0.22.2 --locked
+          cargo audit
+      - name: Dependency review (new deps in this PR)
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+        with:
+          fail-on-severity: high
+
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Is there a Rust crate?
+        id: core
+        shell: bash
+        run: |
+          if [ -f core/Cargo.toml ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "No core/Cargo.toml in this tree; skipping the Rust gates."
+          fi
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        if: steps.core.outputs.present == 'true'
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: steps.core.outputs.present == 'true'
+        with:
+          workspaces: core -> target
+      - name: Format
+        if: steps.core.outputs.present == 'true'
+        working-directory: core
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        if: steps.core.outputs.present == 'true'
+        working-directory: core
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Test
+        if: steps.core.outputs.present == 'true'
+        working-directory: core
+        run: cargo test

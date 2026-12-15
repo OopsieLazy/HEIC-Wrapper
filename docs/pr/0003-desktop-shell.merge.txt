@@ -1,0 +1,15 @@
+feat: add the desktop shell with menu-driven placement (#3)
+
+Add a Tauri 2 shell around the Phase 1 engine: a 300 x 210 borderless
+widget whose settings live in a native title-bar menu.
+
+- Drop target becomes a per-file results list with live progress
+- Native right-click menu: format, quality, save root, display, corner,
+  settings, convert, clear, quit
+- Any corner of any connected display, work-area aware, choice remembered
+- Reveal, copy path and open-folder fallbacks; drag-out still open
+- Rename the display name to Drop Station (technical names unchanged)
+- Design record, Phase 2 audit, and docs updated
+
+Output still goes to Desktop\HEIC Converted\<timestamp>\; originals are
+never modified.

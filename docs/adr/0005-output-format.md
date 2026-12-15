@@ -1,6 +1,7 @@
 # ADR-0005 — Output format chosen per batch
 
-- **Status:** Accepted (2026-12-10)
+- **Status:** Accepted (2026-12-10); encoder detail superseded in part by
+  [ADR-0008](0008-webp-lossless.md)
 - **Deciders:** owner
 
 ## Context

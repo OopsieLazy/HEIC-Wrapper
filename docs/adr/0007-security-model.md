@@ -1,6 +1,8 @@
 # ADR-0007 — Security model: token-scoped, upload-only, on-demand
 
-- **Status:** Accepted (2026-12-10)
+- **Status:** Superseded in part by [ADR-0011](0011-friendly-lan-name.md) (2026-12-12);
+  the token requirement is replaced by an open, upload-only server with run caps
+- **Originally:** Accepted (2026-12-10)
 - **Deciders:** owner, agent
 
 ## Context

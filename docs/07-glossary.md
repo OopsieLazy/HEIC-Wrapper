@@ -7,10 +7,10 @@ Plain-English definitions for every term used in this repo.
 | **HEIC / HEIF** | The photo format iPhones use. Same family: HEIF is the container, HEIC is the HEVC-coded variant. Files end in `.heic` or `.heif`. |
 | **HEVC / H.265** | The video-style compression inside a HEIC. Great quality per byte, but patent-encumbered and not universally supported. |
 | **JPEG / JPG** | The universal web image format. Lossy. Safe default. |
-| **WebP** | A newer web format from Google. Smaller than JPEG at similar quality. Supported by all modern browsers. |
+| **WebP** | A newer web format from Google. Can be lossy or lossless. This build writes it **losslessly**. Supported by all modern browsers. |
 | **PNG** | Lossless image format. Large files. Good for editing, bad for page weight. |
-| **Lossy / lossless** | Lossy throws away some data to shrink the file (JPEG, WebP). Lossless keeps everything (PNG). |
-| **Quality (q)** | A 1–100 knob for lossy encoders. Higher = better looking, bigger file. q95 is visually near-lossless for photos. |
+| **Lossy / lossless** | Lossy throws away some data to shrink the file (JPEG is lossy). Lossless keeps everything (PNG, and WebP in this build). |
+| **Quality (q)** | A 1–100 knob for JPEG. Higher = better looking, bigger file. q95 is visually near-lossless for photos. Ignored by PNG and by lossless WebP. |
 | **Chroma subsampling** | How much colour detail is stored. `4:2:0` blurs colour edges; `4:4:4` keeps full colour. We use 4:4:4 for sharp edges. |
 | **EXIF** | Metadata stored in the photo: date taken, camera, orientation, GPS. We preserve it. |
 | **ICC profile** | A file describing the colour space (e.g. Display P3, sRGB). Without it, iPhone photos can look dull. We preserve it. |
@@ -23,9 +23,9 @@ Plain-English definitions for every term used in this repo.
 | **Tauri command** | A Rust function the UI can call, e.g. `convert_batch`. |
 | **axum** | A small, fast Rust web server library. Used only for the phone upload page. |
 | **Localhost / LAN** | `localhost` is this PC. LAN is the local Wi-Fi/Ethernet network (`192.168.x.x`). |
-| **QR code** | A scannable square that opens the phone page. It encodes the PC's LAN address plus a session token. |
-| **Token** | A long random string in the URL that proves the phone is allowed to upload. Rotated per session. |
-| **PIN** | A short code required in tunnel mode, on top of the token. |
+| **QR code** | A scannable square that opens the phone page. It encodes the short LAN address, `http://nottco.local/`. |
+| **mDNS** | Multicast DNS. It lets a phone find `nottco.local` on the same Wi-Fi without a DNS server. |
+| **PIN** | A short code required in tunnel mode, because the LAN page has no token. |
 | **Cloudflare Tunnel (`cloudflared`)** | A program that gives a public HTTPS address for a service running on your PC, without opening router ports. Optional and off by default. |
 | **GitHub Pages** | Static file hosting. It cannot run code or reach your PC, so it is not part of the runtime. |
 | **Static hosting** | Serving fixed files (HTML/CSS/images). No server-side logic. |

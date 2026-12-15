@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Send to Drop Station</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0a0a0b;
+        --panel: #121215;
+        --line: #33333a;
+        --fg: #ececec;
+        --dim: #8b8b92;
+        --accent: #ffb000;
+        --ok: #4ade80;
+        --err: #ff5d5d;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-height: 100%; background: var(--bg); }
+      body {
+        font: 16px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif;
+        color: var(--fg);
+        padding: 24px 18px 32px;
+        max-width: 520px;
+        margin: 0 auto;
+      }
+      h1 { margin: 0 0 4px; font-size: 22px; letter-spacing: -0.01em; }
+      p { margin: 0 0 16px; color: var(--dim); }
+      .pick {
+        display: block;
+        padding: 18px;
+        border: 2px solid var(--accent);
+        border-radius: 14px;
+        background: var(--accent);
+        color: #0a0a0b;
+        font-size: 18px;
+        font-weight: 700;
+        text-align: center;
+        cursor: pointer;
+      }
+      .pick:active { background: #ffc24d; }
+      #files {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+      }
+      #status {
+        margin-top: 18px;
+        color: var(--fg);
+        font-weight: 600;
+      }
+      #status.ok { color: var(--ok); }
+      #status.err { color: var(--err); }
+      ul { margin: 12px 0 0; padding-left: 18px; color: var(--err); font-size: 14px; }
+      li { margin-bottom: 4px; }
+    </style>
+  </head>
+  <body>
+    <h1>Drop Station</h1>
+    <p>Pick the HEIC photos from this phone. They go straight to the desktop.</p>
+
+    <label class="pick" for="files">Choose photos</label>
+    <input id="files" type="file" accept=".heic,.heif,image/heic,image/heif" multiple />
+
+    <p id="status" role="status">No photos sent yet.</p>
+    <ul id="errors"></ul>
+
+    <script>
+      // Plain ES5 on purpose: one XHR per photo, sent one after another.
+      // The upload URL is relative to the page path, so the page works whether
+      // it is opened as `nottco.local/` or `192.168.x.x/`.
+      (function () {
+        "use strict";
+
+        var input = document.getElementById("files");
+        var statusEl = document.getElementById("status");
+        var errorsEl = document.getElementById("errors");
+
+        var queue = [];
+        var total = 0;
+        var done = 0;
+        var failed = 0;
+
+        var uploadUrl = location.pathname.replace(/\/?$/, "/") + "upload";
+
+        function setStatus(text, kind) {
+          statusEl.textContent = text;
+          statusEl.className = kind || "";
+        }
+
+        function addError(text) {
+          var line = document.createElement("li");
+          line.textContent = text;
+          errorsEl.appendChild(line);
+        }
+
+        function uploadNext() {
+          if (queue.length === 0) {
+            if (total === 0) return;
+            if (failed > 0) {
+              setStatus(done + " sent, " + failed + " failed.", "err");
+            } else {
+              setStatus(done + (done === 1 ? " photo sent." : " photos sent."), "ok");
+            }
+            input.value = "";
+            return;
+          }
+
+          var file = queue.shift();
+          var number = total - queue.length;
+          setStatus("Sending " + number + " of " + total + " — " + file.name, "");
+
+          var data = new FormData();
+          data.append("file", file, file.name);
+
+          var xhr = new XMLHttpRequest();
+          xhr.open("POST", uploadUrl, true);
+
+          xhr.onload = function () {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              done += 1;
+            } else {
+              failed += 1;
+              addError(file.name + " — " + String(xhr.responseText || "rejected").slice(0, 120));
+            }
+            uploadNext();
+          };
+
+          xhr.onerror = function () {
+            failed += 1;
+            addError(file.name + " — network error");
+            uploadNext();
+          };
+
+          xhr.send(data);
+        }
+
+        input.addEventListener("change", function () {
+          var files = input.files;
+          if (!files || files.length === 0) return;
+
+          queue = Array.prototype.slice.call(files);
+          total = queue.length;
+          done = 0;
+          failed = 0;
+          errorsEl.innerHTML = "";
+          setStatus("Starting…", "");
+          uploadNext();
+        });
+      })();
+    </script>
+  </body>
+</html>

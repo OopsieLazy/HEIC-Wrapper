@@ -1,6 +1,6 @@
 # ADR-0006 — Drag-out is a spike; reveal/open ships first
 
-- **Status:** Proposed (2026-12-10)
+- **Status:** Superseded in part by [ADR-0009](0009-drag-out-required.md) (2026-12-10)
 - **Deciders:** owner, agent
 
 ## Context

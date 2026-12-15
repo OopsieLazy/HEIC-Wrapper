@@ -9,12 +9,13 @@ photos are already on the PC; sometimes they are still on the phone.
 
 ## What we are building
 
-**HEIC Drop** — one small native app that does two jobs:
+**Drop Station** — one small native app that does two jobs:
 
 1. **Desktop:** drag a folder (or files) of HEIC photos in, pick an output format, get
    converted images in a folder on the Desktop.
-2. **Phone:** while the app is open, scan a QR code on the phone, pick photos in the
-   phone browser, and they are converted on the PC and saved to the same output folder.
+2. **Phone:** while the app is open, scan a QR code or type `nottco.local` on the phone,
+   pick photos in the phone browser, and they are converted on the PC and saved to the
+   same output folder.
 
 ## Who it is for
 
@@ -62,19 +63,22 @@ simple over multi-tenant.
 5. Cold start measured under 1 second on the owner's machine.
 6. Unplug the internet → desktop conversion and LAN upload still work.
 
-## Current status (2026-12-10)
+## Current status (2026-12-13)
 
 - Phase 0 complete: docs, decisions, repo scaffold, legacy Python archived.
-- No app code yet.
-- Decoder shortlist validated as *existing and licensed*, not yet validated against the
-  corpus. That is the first task of Phase 1.
+- **Phase 1 complete:** GUI-free `core/` crate + CLI; 316/316 real photos converted;
+  EXIF, ICC and orientation verified; tests, clippy and `cargo audit` clean.
+- **Phase 2 built:** the 300 × 210 desktop widget, native menu, conversion, list and
+  reveal/open/copy. Native drag-out is still open (ADR-0009).
+- **Phase 3 built:** `nottco.local` phone upload, upload-only server with caps, ten-minute
+  idle stop, temp cleanup, and a Windows release bundle. A real-phone test is still open.
 
 ## Open items
 
 | Item | Owner decision needed? | Default if silent |
 | --- | --- | --- |
-| App licence | yes | keep private, no `LICENSE` file |
+| App licence | yes — **MIT chosen** | `LICENSE` present, copyright "znott" |
 | Exact timestamp format | no | `YYYY-MM-DD_HHMM` local time |
 | Overwrite existing files | no | skip, with an "overwrite" toggle |
-| WebP quality | no | 90 |
+| WebP quality | no | lossless in v1 (ADR-0008) |
 | Tunnel hostname | later | none; LAN only until asked |

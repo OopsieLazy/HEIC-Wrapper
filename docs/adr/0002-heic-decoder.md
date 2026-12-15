@@ -1,6 +1,7 @@
 # ADR-0002 — Pure-Rust HEIC decoding, validated by corpus
 
-- **Status:** Proposed (2026-12-10) — becomes Accepted after the Phase 1 corpus run
+- **Status:** Accepted (2026-12-10) for 8-bit HEVC iPhone photos; 10-bit and tiled fixtures
+  remain unverified (see Validation)
 - **Deciders:** owner, agent
 
 ## Context
@@ -50,3 +51,14 @@ Phase 1 is not done until:
 - Speed is within the 400 ms/file budget.
 
 If the gate fails, supersede this ADR with a `libheif` fallback decision.
+
+## Validation (Phase 1, 2026-12-10)
+
+`heifer` 1.3.0 converted **316 / 316** files (683.9 MB) with zero failures in **121.0 s**
+on the owner's PC (112.8 s on an earlier run). Every output kept EXIF and the ICC profile, and every EXIF orientation
+read back as 1. The `heic-rs` bake-off was not run because the primary decoder passed the
+real corpus; it stays an unused candidate, not a dependency.
+
+Still unverified: 10-bit/HDR files, tiled/grid HEICs, and non-Apple HEIF variants. The
+corpus has none. Those stay on the Phase 1 gap list in `docs/audits/2026-12-10-phase-1.md`
+and must be tested with licence-clean fixtures before a public release.

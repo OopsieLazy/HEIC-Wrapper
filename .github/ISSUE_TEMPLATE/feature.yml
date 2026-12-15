@@ -1,0 +1,35 @@
+name: Feature request
+description: Propose a new capability (becomes a spec or an ADR)
+title: "feat: "
+labels: ["type: feature", "status: triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What can you not do today?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome
+      description: What is true when this ships?
+    validations:
+      required: true
+  - type: dropdown
+    id: phase
+    attributes:
+      label: Phase
+      options: [Phase 2 desktop UI, Phase 3 phone transfer, Phase 4 polish, unsure]
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Project rules
+      options:
+        - label: This keeps the app native (Tauri 2 + Rust), not a web product.
+          required: true
+        - label: This keeps photos on the PC and the local network; no third-party upload.
+          required: true
+        - label: This does not add a secret, a cloud account, or telemetry.
+          required: true

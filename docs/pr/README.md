@@ -1,0 +1,34 @@
+# Pull request records
+
+One file per PR: `NNNN-kebab-slug.md`. The number matches the branch and the PR.
+Each record has the same shape as the PR body, plus the review result.
+
+Next to it, `NNNN-kebab-slug.merge.txt` holds the **exact squash message**. A squash
+merge turns the whole PR into one commit, so this file is what `main` will say. Keep
+it a Conventional Commit, wrap at about 72 characters, and list the outcome, not the
+file names.
+
+Why keep these in the repo:
+
+- The PR page can change or disappear; the record stays with the code.
+- The audit trail shows what was decided, what was risky, and what was tested.
+- The merge message is reviewable before it becomes history.
+
+Rules:
+
+- Write the record **before** opening the PR, and update it after the review.
+- Link the ADR, the audit, and the issue.
+- Copy the security sign-off block from `CLAUDE.md` section 9.7, filled in.
+- State the risk and the rollback in one line each.
+- Never rewrite a merged record; add a note instead.
+
+| # | PR | Branch | Status |
+| --- | --- | --- | --- |
+| [0001](0001-engineering-process.md) | Engineering process and PR gates | `chore/0001-engineering-process` | Ready for review |
+| [0002](0002-phase-1-converter.md) | Phase 1 converter and CLI | `feat/0002-phase-1-converter` | Stacked on 0001 |
+| [0003](0003-desktop-shell.md) | Desktop shell and monitor placement | `feat/0003-desktop-shell` | Stacked on 0002 |
+| [0004](0004-lan-upload.md) | Phone upload over the LAN | `feat/0004-lan-upload` | Stacked on 0003 |
+| [0005](0005-friendly-phone-url.md) | Friendly `nottco.local` phone URL, open upload-only model | `feat/0005-friendly-phone-url` | Merged into 0004 by PR #1 |
+| [0006](0006-release-build.md) | Idle stop, temp cleanup, new icon, release build | `feat/0006-release-build` | Merged into 0005 by PR #2 |
+| [0007](0007-release-promotion.md) | Promote release build into the LAN branch | `feat/0007-release-promotion` | Merged into 0004 by PR #3 |
+| [0008](0008-promote-to-main.md) | Promote Drop Station to `main` | `feat/0007-release-promotion` | Ready for review |

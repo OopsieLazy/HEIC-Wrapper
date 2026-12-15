@@ -1,66 +1,66 @@
 # 03 — Implementation
 
-This is the build plan for the code. It is deliberately concrete so Phase 1 can start
-without another design meeting.
+This is how the code is actually built. Phase 1 shipped the GUI-free `core/` crate and
+its CLI; Phase 2 added the Tauri shell and Phase 3 the phone server.
 
-## Target repository layout
+## Repository layout (Phase 1)
 
 ```
 heic-converter/
 ├─ CLAUDE.md
+├─ LICENSE                    MIT, copyright "znott"
 ├─ README.md
 ├─ docs/
-├─ core/                      Rust library + CLI (no GUI)
+├─ core/                      Rust library + CLI (no GUI, `#![forbid(unsafe_code)]`)
 │  ├─ Cargo.toml
 │  ├─ src/
-│  │  ├─ lib.rs               public API
-│  │  ├─ main.rs              CLI wrapper
-│  │  ├─ options.rs           OutputFormat, ConvertOptions
-│  │  ├─ paths.rs             output root, batch dir, name sanitising
-│  │  ├─ scan.rs              find HEIC/HEIF, skip videos
-│  │  ├─ decode.rs            HEIC bytes → pixels + metadata
-│  │  ├─ encode.rs            pixels → JPEG/WebP/PNG bytes
-│  │  ├─ meta.rs              EXIF / ICC / orientation / mtime
-│  │  ├─ job.rs               one file, atomic write
-│  │  └─ report.rs            BatchReport, FileOutcome, errors
+│  │  ├─ lib.rs               public API, CoreError, module re-exports
+│  │  ├─ main.rs              `heic-drop` CLI wrapper
+│  │  ├─ options.rs           OutputFormat, ConvertOptions, worker default
+│  │  ├─ paths.rs             output root, batch dir, sanitising, atomic write
+│  │  ├─ scan.rs              find HEIC/HEIF, count videos, skip symlinks
+│  │  ├─ decode.rs            HEIC bytes → RGBA + EXIF/ICC, decoder limits
+│  │  ├─ encode.rs            RGBA → JPEG/WebP/PNG + EXIF/ICC injection
+│  │  ├─ meta.rs              EXIF orientation rewrite, mtime copy
+│  │  ├─ job.rs               batch planning, worker pool, panic isolation
+│  │  └─ report.rs            BatchReport, FileOutcome, Progress
 │  └─ tests/
-│     ├─ corpus.rs            runs against ../HEIC (ignored if absent)
-│     └─ fixtures/            tiny, licence-clean HEIC samples
-├─ app/                       Tauri 2 shell
-│  ├─ package.json
+│     └─ corpus.rs            real-corpus run against ../HEIC (ignored by default)
+├─ app/                       Tauri 2 shell (Phase 2)
 │  ├─ index.html
 │  ├─ src/                    UI (vanilla TS first; framework only if needed)
 │  └─ src-tauri/
-│     ├─ Cargo.toml
-│     ├─ tauri.conf.json
 │     └─ src/
-│        ├─ main.rs
 │        ├─ lib.rs            Tauri builder, commands
 │        ├─ commands.rs       convert_batch, reveal, start_receiver…
 │        ├─ server.rs         axum app + QR
-│        └─ dnd.rs            native drag-out / reveal
-└─ legacy/                    old Python converter (reference)
+│        └─ dnd.rs            native drag-out / reveal (ADR-0009)
+└─ legacy/                    old Python converter (reference only)
 ```
 
-Keep `core` GUI-free. That is what lets us test 316 photos from the terminal before any
-window exists, and what makes the phone upload reuse exactly the same pipeline.
+Keep `core` GUI-free. That is what let Phase 1 convert 316 photos from the terminal
+before any window existed, and what will make the phone upload reuse exactly the same
+pipeline.
 
 ## Conversion pipeline (one file)
 
 ```
-read bytes
-  → sniff container (HEIC/HEIF)
-  → decode to RGB/RGBA  (heifer; limits: max pixels, max memory)
-  → apply rotation, reset EXIF orientation to 1
-  → encode (JPEG q95 4:4:4 | WebP q90 | PNG)
+check size on disk                 (reject before any allocation)
+  → skipped if target exists and overwrite is off
+  → read bytes
+  → sniff container (HEIC/HEIF brands)
+  → read EXIF/ICC, rewrite EXIF orientation to 1
+  → decode to RGBA with limits      (heifer already applies irot/imir)
+  → prove the RGBA buffer length matches width × height × 4
+  → drop the compressed input bytes (free memory before encoding)
+  → encode (JPEG q95 4:4:4 | WebP lossless | PNG lossless)
   → re-attach EXIF + ICC profile
   → write <name>.part
-  → flush (best effort)
-  → atomic replace <name>.<ext>
-       Unix:    std::fs::rename (replaces silently)
-       Windows: MoveFileExW(MOVEFILE_REPLACE_EXISTING), or tempfile::persist
-                (plain rename FAILS if the destination exists — audit A1)
-  → copy source mtime
+  → flush to disk
+  → atomic rename to <name>.<ext>
+       Unix:    std::fs::rename replaces silently
+       Windows: rename fails if the target exists; remove the old file and retry once
+  → copy the source mtime (a failure here is a warning, not a failed conversion)
 ```
 
 Rules:
@@ -68,36 +68,44 @@ Rules:
 - **Atomic:** never write the final name directly. A crash leaves only `.part`.
 - **Skip existing:** if the target exists and `overwrite == false`, return `Skipped`.
 - **Collisions:** `IMG_1.jpg`, `IMG_1_2.jpg`, `IMG_1_3.jpg` inside the same batch.
+  The check is case-insensitive so Windows cannot be fooled by `IMG_1` vs `img_1`.
 - **Mirror subfolders** when the input is a directory; flatten when it is a file list.
-- **Do not follow symlinks** while walking a dropped folder (`walkdir` default). A link
-  could point outside the batch and produce surprising writes.
-- **One bad file never stops the batch.** It becomes an `Error` entry.
+- **Do not follow symlinks** while walking a dropped folder. A link could point outside
+  the batch and produce surprising writes.
+- **One bad file never stops the batch.** It becomes an `Error` entry. A decoder panic is
+  caught at the worker boundary and also becomes one `Error` entry.
 
-## Public API sketch
+## Public API (as shipped)
 
 ```rust
 pub enum OutputFormat { Jpeg, Webp, Png }
 
 pub struct ConvertOptions {
     pub format: OutputFormat,
-    pub quality: u8,        // 1..=100, JPEG/WebP only
+    pub quality: u8,            // 1..=100, JPEG only; ignored by WebP and PNG
     pub overwrite: bool,
-    pub workers: usize,     // default: available_parallelism() - 1
+    pub workers: usize,         // default: available_parallelism() - 1, capped at 4
+    pub max_file_bytes: u64,    // default 64 MB, checked before read
+    pub max_pixels: u64,        // default 64 MP
+    pub max_memory_bytes: u64,  // default 512 MB, enforced by the decoder
 }
 
 pub struct FileOutcome {
     pub source: PathBuf,
     pub target: Option<PathBuf>,
-    pub status: Status,     // Ok | Skipped | Error
+    pub status: Status,         // Ok | Skipped | Error
     pub message: Option<String>,
     pub bytes_in: u64,
     pub bytes_out: u64,
+    pub elapsed: Duration,
 }
 
 pub struct BatchReport {
     pub batch_dir: PathBuf,
     pub files: Vec<FileOutcome>,
     pub elapsed: Duration,
+    pub videos: usize,
+    pub unreadable: usize,
 }
 
 pub fn convert_batch(
@@ -105,105 +113,113 @@ pub fn convert_batch(
     out_root: &Path,
     opts: &ConvertOptions,
     progress: impl Fn(Progress) + Sync,
-) -> BatchReport;
+) -> Result<BatchReport>;
 ```
+
+`convert_batch` returns `Result<BatchReport>` because creating the batch folder can fail.
+Per-file failures are **values** inside the report, not errors of the batch.
 
 ## Naming and paths
 
-- Output root: `dirs::desktop_dir() / "HEIC Converted"`.
-- Batch dir: `<root>/<YYYY-MM-DD_HHMM>`; on collision append `-2`, `-3`.
+- Output root: `dirs::desktop_dir() / "HEIC Converted"`, with `~/Desktop` as a Linux
+  fallback.
+- Batch dir: `<root>/<YYYY-MM-DD_HHMM>`; on collision append `-2`, `-3`. The clock comes
+  from `jiff` (local time).
 - Output name: source stem + new extension, sanitised:
   - strip `\ / : * ? " < > |` and control characters,
   - trim dots/spaces at the end (Windows rule),
   - cap the stem at 120 chars,
   - if the sanitised name is empty, use `image`,
   - if the stem is a Windows reserved device name (`CON`, `PRN`, `AUX`, `NUL`,
-    `COM1`–`COM9`, `LPT1`–`LPT9`, case-insensitive), prefix it with `_` (audit A4).
-- Never resolve `..` outside the batch dir. Reject absolute paths from the phone.
+    `COM1`–`COM9`, `LPT1`–`LPT9`, case-insensitive), prefix it with `_`.
+- Subfolder components are sanitised one by one while the target is built.
+- `ensure_within` strips the batch root and rejects any remaining non-normal component.
+  A plain `Path::starts_with` was not enough: it accepts `batch/../secret.jpg` (audit B1).
 
-## Configuration
+## Settings and phone server (Phase 2+)
 
-Stored in the OS app-config folder, never in the repo:
+Settings are stored by the webview in `localStorage` under the `dropstation.*` keys, not in
+a JSON file. The app remembers format, quality, overwrite, open-when-done, phone
+auto-convert and the last output root. Window placement is applied from the menu and is not
+persisted yet.
 
-```
-Windows: %APPDATA%\heic-drop\config.json
-Linux:   ~/.config/heic-drop/config.json
-```
+Phone server contract (amended in Phase 3 by ADR-0011; idle stop in PR6):
 
-```json
-{
-  "last_format": "jpeg",
-  "jpeg_quality": 95,
-  "webp_quality": 90,
-  "overwrite": false,
-  "server_port": 47832,
-  "auto_stop_minutes": 10
-}
-```
-
-## Phone server contract
-
-- Bind only while the receiver is on; stop on button or idle timeout.
-- URL shape: `http://<lan-ip>:<port>/u/<32-hex-token>`.
-- **LAN IP choice:** prefer the private IPv4 (10/8, 172.16/12, 192.168/16) of the
-  interface that owns the default route. Ignore VPN, Hyper-V, Docker and loopback
-  adapters. If more than one candidate remains, show a picker (audit A6).
-- Routes: `GET /u/<token>` (page), `POST /u/<token>/upload` (multipart). Nothing else.
-  No route returns file bytes.
-- Response headers: `Referrer-Policy: no-referrer`, `Cache-Control: no-store`,
-  `X-Content-Type-Options: nosniff`, a self-only `Content-Security-Policy`.
+- Bind only while the receiver is on; stop on the button or after ten idle minutes.
+- URL shape: `http://nottco.local/` when mDNS works and port 80 is free. If port 80 is
+  taken, `http://nottco.local:8080/`; if the OS picks a port, the same host with `:port`.
+  If mDNS fails, `http://<lan-ip>/` or `http://<lan-ip>:<port>/`.
+- **LAN IP choice:** `lan_ip()` asks the OS which local IPv4 it would use for an outbound
+  route. It does not enumerate adapters or show a picker; the sheet shows the result and
+  the IP fallback, so a wrong choice is visible.
+- **Name:** advertise `nottco.local` with mDNS (`mdns-sd`), service `_http._tcp.local.`,
+  instance `Drop Station`. A failed advertisement falls back to the IP URL; it never
+  blocks uploads.
+- Routes: `GET /` (the phone page), `POST /upload` (multipart). Nothing else. No route
+  returns file bytes.
+- Response headers: none are added yet. A self-only CSP is still open (A5).
 - Limits checked **before** decode: files per batch, bytes per file, total bytes,
-  pixels, memory.
-- Wrong/expired token → `404`. Oversized upload → `413`. Bad multipart → `400`.
+  pixels, memory. The same `ConvertOptions` caps apply.
+- A server run accepts at most 200 files / 2 GB. Over the run cap → `429`. Oversized
+  upload → `413`. Bad multipart → `400`.
+- Uploads wait in `%TEMP%\dropstation-uploads\<run>\`. The current run is deleted on a
+  clean exit; folders older than 24 hours are swept at the next start.
 
-## Metadata by format
+## Metadata by format (measured)
 
-| Format | EXIF | ICC | Notes |
+| Format | EXIF | ICC | Result |
 | --- | --- | --- | --- |
-| JPEG | full | full | `img-parts` inserts APP1/APP2; first-class path |
-| PNG | best effort | best effort | `iCCP` / `eXIf` chunks; verify in Phase 1 |
-| WebP | best effort | best effort | RIFF chunks; verify in Phase 1 |
+| JPEG | full | full | 316/316 corpus outputs had both; orientation read back as 1 |
+| PNG | full | full | 3/3 sample had both; chunk `eXIf` + `iCCP` via `img-parts` |
+| WebP | full | full | 3/3 sample had both; RIFF `EXIF` + `ICCP` via `img-parts` |
 
-Do not claim "metadata preserved" for a format until the Phase 1 test proves it
-(audit A3).
+JPEG has hard container limits: `img-parts` silently drops an ICC profile larger than
+roughly 16.7 MB and an EXIF block larger than roughly 65 KB. Real phone photos are far
+below both. The pixels still convert if a profile is dropped.
 
-## Dependencies (candidate versions, verified in Phase 1)
+PNG and WebP write **RGB** when the alpha channel is unused. iPhone photos are opaque, so
+this avoids a pointless alpha channel and makes PNG about 13% smaller (measured).
 
-| Crate / package | Version | Use | Verified? |
-| --- | --- | --- | --- |
-| `heifer` | 1.3 | HEIC/HEIF decode, pure Rust | existence + licence ✅ |
-| `heic-rs` | 0.1 | decoder bake-off | existence ✅ |
-| `image` | 0.25 | pixel buffer + PNG/WebP encode | known |
-| `img-parts` | 0.3 | JPEG EXIF/ICC segment injection | to verify |
-| `kamadak-exif` | 0.6 | read EXIF fields | to verify |
-| `walkdir` | 2 | folder walking (no symlink follow) | known |
-| `dirs` | 6 | Desktop path resolution with fallbacks | known |
-| `rayon` or `tokio` | — | bounded parallelism | known |
-| `tempfile` / `windows` | — | atomic replace, Windows `MoveFileExW` | audit A1 |
-| `tauri` | 2 | desktop shell | toolchain ✅ |
-| `tauri-plugin-single-instance` | 2 | one window/server per user | audit A5 |
-| `axum` | 0.8 | local upload server | known |
-| `qrcode` | 0.14 | QR in the UI | known |
-| `local-ip-address` | 0.6 | LAN IP detection | to verify |
-| `rand` | 0.8 | 128-bit session token | known |
-| `thiserror` / `anyhow` | — | errors | known |
+## Dependencies (actual, Phase 1)
 
-Rule: add a crate only when the standard library or an existing dependency cannot do
-the job. Every new crate is a supply-chain and licence decision.
-
-## Performance budget
-
-| Metric | Budget | How measured |
+| Crate | Version | Use |
 | --- | --- | --- |
-| Cold start | < 1 s | stopwatch from launch to window visible |
-| Per 12 MP HEIC | < 400 ms | corpus benchmark |
-| 316 photos | < 2 min | full corpus run |
-| Peak RAM | < 500 MB | Task Manager during corpus run |
-| Installer | < 15 MB | built artefact size |
+| `heifer` | 1.3 | HEIC decode, pure Rust, `heic` feature only |
+| `image` | 0.25 | PNG + lossless WebP encoders, no decoders compiled |
+| `jpeg-encoder` | 0.7 | JPEG q95 with 4:4:4 sampling |
+| `img-parts` | 0.4 | EXIF/ICC chunk injection into JPEG/PNG/WebP |
+| `walkdir` | 2 | folder walking, no symlink following |
+| `dirs` | 6 | Desktop path resolution with fallbacks |
+| `thiserror` | 2 | error enums in `core` |
+| `clap` | 4 | CLI parsing |
+| `jiff` | 1.1 | local timestamp for batch folder names |
+| `tempfile` | 3 | test temp folders (dev only) |
+
+`chrono` was removed after `cargo audit` flagged it unmaintained (RUSTSEC-2026-0543).
+`jiff` is the replacement. The standard library copies output modification times with
+`std::fs::FileTimes` and `File::set_times`; no timestamp crate is needed.
+
+Rule: add a crate only when the standard library or an existing dependency cannot do the
+job. Every new crate is a supply-chain and licence decision.
+
+## Performance (measured on the owner's machine)
+
+| Metric | Budget | Phase 1 result |
+| --- | --- | --- |
+| Per 12 MP HEIC | < 400 ms | ~383 ms average (final run) |
+| 316 photos | < 2 min | 121.0 s final run (112.8 s earlier), 4 workers |
+| Peak RAM | < 500 MB | 412.5 MB on a 40-file sample |
+| Cold start (CLI) | < 1 s | release binary starts immediately; GUI not built |
+| Installer | < 15 MB | not built |
+
+The worker cap matters. Each worker holds a full RGBA frame plus encoder buffers. Four
+workers stayed under the RAM budget; using every core would trade a small speed win for a
+large memory spike.
 
 ## Coding conventions
 
 - `rustfmt` + `clippy -D warnings` in CI.
+- One concern per branch and PR; Conventional Commits; squash merge (ADR-0010).
 - Errors: `thiserror` in `core`, `anyhow` only at the app boundary.
 - No `unwrap()` on user input or file I/O; `expect()` only for proven invariants.
 - No blocking file I/O on the UI thread; convert on a worker pool.
@@ -221,7 +237,6 @@ Line 12  `pub fn decode(...)` — entry point. Takes raw bytes so the phone uplo
          the desktop drop use the same path.
 Line 18  `Options::new().with_max_pixels(...)` — refuses absurd images before they
          can allocate gigabytes (phone uploads are untrusted).
-...
 ```
 
 This is how "explain every line like I'm a newbie" is delivered without bloating source
@@ -234,7 +249,15 @@ cd core
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test
-cargo run --release -- "../HEIC" --out "$HOME/Desktop/HEIC Converted/manual" --format jpeg
+cargo audit
+cargo build --release
+./target/release/heic-drop "../HEIC" --out "$HOME/Desktop/HEIC Converted/manual"
+```
+
+Real-corpus test, on purpose:
+
+```sh
+cargo test --release --test corpus -- --ignored --nocapture
 ```
 
 ## What Phase 1 does **not** do

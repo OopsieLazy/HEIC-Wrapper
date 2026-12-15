@@ -1,0 +1,44 @@
+# Guardrail gate (ADR-0010). A pull request that changes a guardrail file
+# (CI, hooks, ignore lists, CLAUDE.md, SECURITY.md) fails this check until the
+# owner reads those files and adds the "guardrails-reviewed" label. Only people
+# with write access can label, so a change cannot approve itself.
+name: guardrails
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  guardrails:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Guardrail files need the owner's label
+        env:
+          GUARDRAIL_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+          changed="$(git diff --name-only "origin/${BASE_REF}...HEAD")"
+          pattern='^(\.github/|CLAUDE\.md$|SECURITY\.md$|\.gitignore$|\.editorconfig$)'
+          hits="$(printf '%s\n' "$changed" | grep -E "$pattern" || true)"
+          if [ -z "$hits" ]; then
+            echo "No guardrail files changed."
+            exit 0
+          fi
+          echo "Guardrail files changed:"
+          printf '%s\n' "$hits"
+          if printf '%s' "$GUARDRAIL_LABELS" | jq -e 'index("guardrails-reviewed") != null' >/dev/null; then
+            echo "Owner label 'guardrails-reviewed' is present."
+            exit 0
+          fi
+          echo "::error::Guardrail files changed. The owner must read them and add the 'guardrails-reviewed' label."
+          exit 1

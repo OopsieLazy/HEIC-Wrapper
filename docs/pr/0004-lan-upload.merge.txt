@@ -1,0 +1,12 @@
+feat: add phone upload over the LAN (#4)
+
+Open a token-gated LAN page so a phone can send HEIC photos straight to
+the desktop, where they convert like any dropped batch.
+
+- Ephemeral axum server on 0.0.0.0, 128-bit token path, SVG QR and URL
+  sheet; Stop closes the listener and a restart rotates port and token
+- Plain ES5 phone page, one XHR per file, no framework or remote assets
+- HEIC/HEIF only; ftyp brand sniff, 64 MB per file, 96 MB per request,
+  20 files, sanitised names, .part + rename into a per-run temp folder
+- Auto-convert debounces a burst into one timestamped batch
+- Phase 3 audit (A1 idle stop and A2 real phone open), code notes, docs

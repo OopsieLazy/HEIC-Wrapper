@@ -2,6 +2,12 @@
 
 Read in this order the first time. Each file is written in plain words.
 
+**Current phase:** Phase 1 complete (conversion engine + CLI). Phase 2 is a **300 × 210**
+widget with a native title-bar menu and per-display/per-corner placement; drag-out is still
+open. Phase 3 phone upload is built: the LAN page lives at `http://nottco.local/` over
+mDNS, accepts HEIC-only uploads, and auto-converts. Real-phone testing and idle auto-stop
+remain open. See [02-roadmap.md](02-roadmap.md) for the live status.
+
 | # | File | Purpose |
 | --- | --- | --- |
 | 00 | [overview](00-overview.md) | Problem, goals, non-goals, success tests |
@@ -12,6 +18,7 @@ Read in this order the first time. Each file is written in plain words.
 | 05 | [testing](05-testing.md) | Corpus test, matrix, performance budget |
 | 06 | [security](06-security.md) | Threat model and guards |
 | 07 | [glossary](07-glossary.md) | Every term, in plain English |
+| 08 | [design](08-design.md) | The 300 × 210 widget, native menu, phone sheet, and AI defaults |
 
 ## Sub-folders
 
@@ -20,6 +27,7 @@ Read in this order the first time. Each file is written in plain words.
 - [`research/`](research/) — Research notes with sources. Dated.
 - [`audits/`](audits/) — One senior-engineer review per pass.
 - [`code/`](code/) — Long-form, line-by-line explanations of the code.
+- [`pr/`](pr/) — One record per pull request, plus the exact squash message.
 
 ## Writing rules
 
