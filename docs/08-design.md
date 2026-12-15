@@ -220,17 +220,15 @@ folded paper; the shape itself is the download mark. It borrows the Git logo's d
 geometry without copying its colours or branch lines. `npx tauri icon
 src-tauri/app-icon.svg` regenerates the ICO, ICNS, PNG and Windows Store sizes.
 
-**Taskbar legibility (2026-12-14).** The first icon drew the triangle alone on a
-transparent 1024 canvas, 960 wide but only 480 tall. In a square 32 px taskbar slot it
-filled the width, left half the height empty, and read as a small glyph next to round
-and square icons. Two changes fix that, both in `app-icon.svg`:
+**Taskbar legibility (2026-12-14).** The first icon drew the triangle alone, 960 wide
+but only 480 tall. In a square 32 px taskbar slot it filled the width, left half the
+height empty, and read as a small glyph next to round and square icons. The fix is one
+change in `app-icon.svg`: the triangle group is narrowed and stretched to 860 x 740
+about the canvas centre, so it is close to square instead of two-to-one and fills most
+of the slot. The background stays transparent.
 
-- the triangle group is narrowed and stretched to 740 x 648 about the canvas centre, so
-  it is closer to square instead of two-to-one;
-- it sits on a dark rounded tile (`#121215`, the app's panel colour, 6 px `#26262b`
-  hairline) that fills the slot the way a round icon does.
-
-The tile is the reason the icon reads at 32 px; the stretch alone was not enough.
+A dark rounded tile was tried as well and rejected by the owner: the icon is the bare
+triangle, with no plate behind it.
 
 ## Research
 

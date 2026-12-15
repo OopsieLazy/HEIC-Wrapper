@@ -1,5 +1,5 @@
 fix: scale the app icon for the taskbar
 
-Stretch the origami triangle closer to square and place it on a dark
-rounded tile so it fills a 32 px taskbar slot. Regenerate all icon
-sizes from app-icon.svg.
+Stretch the origami triangle from 960x480 to 860x740 about the canvas
+centre so it fills a 32 px taskbar slot, with no background tile.
+Regenerate all icon sizes from app-icon.svg.
