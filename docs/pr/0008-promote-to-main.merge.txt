@@ -1,0 +1,5 @@
+feat: add Drop Station desktop app with phone upload
+
+Promote the reviewed Phase 1 core, Phase 2 desktop shell, LAN phone
+upload, release build and donation research from the feature stack
+to main. No new runtime behavior beyond PRs #1-#4.

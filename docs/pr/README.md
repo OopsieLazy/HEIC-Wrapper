@@ -30,4 +30,5 @@ Rules:
 | [0004](0004-lan-upload.md) | Phone upload over the LAN | `feat/0004-lan-upload` | Stacked on 0003 |
 | [0005](0005-friendly-phone-url.md) | Friendly `nottco.local` phone URL, open upload-only model | `feat/0005-friendly-phone-url` | Merged into 0004 by PR #1 |
 | [0006](0006-release-build.md) | Idle stop, temp cleanup, new icon, release build | `feat/0006-release-build` | Merged into 0005 by PR #2 |
-| [0007](0007-release-promotion.md) | Promote release build into the LAN branch | `feat/0007-release-promotion` | Ready for review; base 0004 |
+| [0007](0007-release-promotion.md) | Promote release build into the LAN branch | `feat/0007-release-promotion` | Merged into 0004 by PR #3 |
+| [0008](0008-promote-to-main.md) | Promote Drop Station to `main` | `feat/0007-release-promotion` | Ready for review |
