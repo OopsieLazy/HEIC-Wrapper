@@ -31,6 +31,7 @@ Rules:
 | [0005](0005-friendly-phone-url.md) | Friendly `nottco.local` phone URL, open upload-only model | `feat/0005-friendly-phone-url` | Merged into 0004 by PR #1 |
 | [0006](0006-release-build.md) | Idle stop, temp cleanup, new icon, release build | `feat/0006-release-build` | Merged into 0005 by PR #2 |
 | [0007](0007-release-promotion.md) | Promote release build into the LAN branch | `feat/0007-release-promotion` | Merged into 0004 by PR #3 |
-| [0008](0008-promote-to-main.md) | Promote Drop Station to `main` | `feat/0007-release-promotion` | Merged by PR #5 |
+| [0008](0008-promote-to-main.md) | Promote Drop Station to `main` | `feat/0007-release-promotion` | Ready for review |
 | [0009](0009-icon-scale.md) | Scale the app icon for the taskbar | `fix/0009-icon-scale` | Ready for review |
 | [0010](0010-prompt-mark.md) | Use the triangle mark in the app prompt | `feat/0010-prompt-mark` | Ready for review |
+| [0011](0011-full-audit.md) | Full build audit and real-phone test record | `docs/0011-full-audit` | Ready for review |
