@@ -142,11 +142,10 @@ input {
 }
 
 .prompt-mark {
-  width: 18px;
-  height: 18px;
+  display: block;
+  width: 24px;
+  height: auto;
   margin-bottom: 2px;
-  border-radius: 6px;
-  background: var(--sel);
 }
 
 .prompt-title {

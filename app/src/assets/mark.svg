@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="24 264 976 496" width="976" height="496">
+  <!-- The app mark shown above "Drop HEIC" in the prompt panel. Same folded
+       half-diamond as app/src-tauri/app-icon.svg, with the viewBox cropped to the
+       artwork so it fills the small slot without a square background. -->
+  <defs>
+    <path id="half" d="
+      M 132 272
+      H 892
+      Q 992 272 921.3 342.7
+      L 582.7 681.3
+      Q 512 752 441.3 681.3
+      L 102.7 342.7
+      Q 32 272 132 272
+      Z"/>
+    <clipPath id="clip"><use href="#half"/></clipPath>
+    <linearGradient id="f1" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#5ad9ae"/>
+      <stop offset="1" stop-color="#2fbd92"/>
+    </linearGradient>
+    <linearGradient id="f2" x1="1" y1="0" x2="0.2" y2="1">
+      <stop offset="0" stop-color="#37c298"/>
+      <stop offset="1" stop-color="#1aa078"/>
+    </linearGradient>
+    <linearGradient id="f3" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#1c9d77"/>
+      <stop offset="1" stop-color="#0e7f5f"/>
+    </linearGradient>
+    <linearGradient id="f4" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#168a69"/>
+      <stop offset="1" stop-color="#086a4e"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#clip)">
+    <polygon points="32,272 512,272 512,470" fill="url(#f1)"/>
+    <polygon points="512,272 992,272 512,470" fill="url(#f2)"/>
+    <polygon points="32,272 512,470 512,752" fill="url(#f3)"/>
+    <polygon points="512,470 992,272 512,752" fill="url(#f4)"/>
+    <g stroke="#ffffff" stroke-linecap="round" fill="none">
+      <path d="M 512 272 V 752" stroke-opacity="0.20" stroke-width="5"/>
+      <path d="M 32 272 L 512 470" stroke-opacity="0.14" stroke-width="4"/>
+      <path d="M 992 272 L 512 470" stroke-opacity="0.10" stroke-width="4"/>
+      <path d="M 272 272 L 512 470" stroke-opacity="0.07" stroke-width="3"/>
+      <path d="M 752 272 L 512 470" stroke-opacity="0.06" stroke-width="3"/>
+    </g>
+    <polygon points="132,272 300,272 232,338" fill="#ffffff" fill-opacity="0.07"/>
+    <polygon points="892,272 724,272 792,338" fill="#ffffff" fill-opacity="0.04"/>
+    <polygon points="512,470 992,272 512,752" fill="#000000" fill-opacity="0.04"/>
+  </g>
+  <path d="M 132 272 H 892" stroke="#0a6b50" stroke-opacity="0.25" stroke-width="4"/>
+</svg>
