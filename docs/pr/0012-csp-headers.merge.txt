@@ -1,0 +1,4 @@
+fix: enforce CSP and phone security headers
+
+Set a strict CSP for the desktop page and add CSP, nosniff,
+no-referrer and no-store headers to every phone-server response.

@@ -116,7 +116,8 @@ Still open:
 - Android versions before 12 may not resolve `.local`; confirm the IP fallback works
   there.
 - A clear firewall hint before the first `0.0.0.0` bind.
-- A CSP header on the served phone page (the desktop page also still has no CSP).
+- ~~A CSP header on the served phone page (the desktop page also still has no CSP).~~
+  Done: strict CSP and security headers on the phone server, CSP in `tauri.conf.json`.
 
 Exit (unchanged): iPhone and Android both upload 10+ photos to a new timestamped batch.
 
