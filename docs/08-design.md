@@ -280,5 +280,6 @@ the product.
   leftovers are swept after 24 hours.
 - **Firewall prompt**: the first `Phone` click opens a socket on `0.0.0.0`, so Windows
   may ask once. The app does not yet show an in-app hint before that prompt.
-- **CSP**: `security.csp` is still `null` because the page is local. Set a strict policy
-  before packaging (Phase 5); the phone page is served separately and will need a header.
+- **CSP**: the desktop page uses a strict CSP in `tauri.conf.json`, and the phone server
+  adds a CSP plus `nosniff`, `no-referrer` and `no-store` headers on every response
+  (2026-12-14).

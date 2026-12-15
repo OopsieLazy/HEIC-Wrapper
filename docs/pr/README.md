@@ -35,3 +35,4 @@ Rules:
 | [0009](0009-icon-scale.md) | Scale the app icon for the taskbar | `fix/0009-icon-scale` | Ready for review |
 | [0010](0010-prompt-mark.md) | Use the triangle mark in the app prompt | `feat/0010-prompt-mark` | Ready for review |
 | [0011](0011-full-audit.md) | Full build audit and real-phone test record | `docs/0011-full-audit` | Ready for review |
+| [0012](0012-csp-headers.md) | Enforce CSP and phone security headers | `fix/0012-csp-headers` | Ready for review |

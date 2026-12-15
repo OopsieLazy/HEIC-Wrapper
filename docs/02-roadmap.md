@@ -115,7 +115,8 @@ Still open:
   works (2026-12-14); the second platform and Android <12 `.local` fallback are not
   separately recorded. Safari may transcode HEIC→JPEG, which the server rejects today.
 - A clear firewall hint before the first `0.0.0.0` bind.
-- A CSP header on the served phone page (the desktop page also still has no CSP).
+- ~~A CSP header on the served phone page (the desktop page also still has no CSP).~~
+  Done: strict CSP and security headers on the phone server, CSP in `tauri.conf.json`.
 
 Exit (unchanged): iPhone and Android both upload 10+ photos to a new timestamped batch.
 
