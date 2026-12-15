@@ -32,6 +32,16 @@
     </linearGradient>
   </defs>
 
+  <!-- A dark rounded tile matching the app's panel colour. At 32 px in a taskbar
+       a bare green triangle covers half the slot and reads smaller than its
+       neighbours; the tile gives it the same visual weight as a round icon. -->
+  <rect x="32" y="32" width="960" height="960" rx="220" fill="#121215"/>
+  <rect x="32" y="32" width="960" height="960" rx="220" fill="none" stroke="#26262b" stroke-width="6"/>
+
+  <!-- The art is drawn wide and flat (960 x 480), so the group is narrowed and
+       stretched to 740 x 648 about the canvas centre, leaving even padding
+       inside the tile. The folds keep their proportions. -->
+  <g transform="translate(512 512) scale(0.7708 1.35) translate(-512 -512)">
   <g clip-path="url(#clip)">
     <!-- Four folded planes meeting at a low centre point. -->
     <polygon points="32,272 512,272 512,470" fill="url(#f1)"/>
@@ -58,4 +68,5 @@
 
   <!-- Crisp top edge: the cut line of the folded sheet. -->
   <path d="M 132 272 H 892" stroke="#0a6b50" stroke-opacity="0.25" stroke-width="4"/>
+  </g>
 </svg>
