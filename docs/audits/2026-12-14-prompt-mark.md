@@ -20,6 +20,9 @@ No Rust, Tauri config, dependency or release-artifact change.
 
 - `npm run build` succeeded; the built `dist/index.html` inlines the SVG as a `data:` URI
   (smaller than Vite's inline limit), and the asset is present in the generated HTML.
+- Release build produced exe, MSI and NSIS setup. The exe was launched and the 300 x 210
+  window captured at 2x: the green folded triangle sits above "Drop HEIC", centred, with
+  no amber square behind it.
 - No JavaScript was added; the mark is decorative and static.
 
 ## Findings
@@ -30,5 +33,4 @@ No Rust, Tauri config, dependency or release-artifact change.
 
 ## Not done
 
-- Did not rebuild the release exe on this branch (the frontend-only change was verified by
-  `vite build`; the release build happens after PR #6 and this branch merge).
+- Installer install/uninstall was not re-tested for this frontend-only change.

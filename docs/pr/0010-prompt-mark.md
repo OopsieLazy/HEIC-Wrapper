@@ -24,6 +24,7 @@ not deleted, in case it is wanted back.
 ## Testing
 
 - [x] `npm run build` succeeds; the built HTML inlines the SVG.
+- [x] Release exe launched and the window captured: triangle mark above "Drop HEIC".
 - [ ] CI on this PR: pending.
 
 ## Security audit
