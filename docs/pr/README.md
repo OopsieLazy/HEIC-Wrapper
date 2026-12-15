@@ -39,3 +39,4 @@ Rules:
 | [0013](0013-app-gates.md) | Check the app crate and frontend in CI | `ci/0013-app-gates` | Ready for review |
 | [0014](0014-lan-hardening.md) | Harden LAN upload caps and add server tests | `fix/0014-lan-hardening` | Ready for review |
 | [0015](0015-path-validation.md) | Validate file-manager paths and monitor fallback | `fix/0015-path-validation` | Ready for review |
+| [0016](0016-single-instance.md) | Add a single-instance guard | `feat/0016-single-instance` | Ready for review |
