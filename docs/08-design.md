@@ -220,6 +220,19 @@ folded paper; the shape itself is the download mark. It borrows the Git logo's d
 geometry without copying its colours or branch lines. `npx tauri icon
 src-tauri/app-icon.svg` regenerates the ICO, ICNS, PNG and Windows Store sizes.
 
+## Prompt mark
+
+The centre-panel mark above "Drop HEIC" is the same folded half-diamond as the app icon.
+It lives in `app/src/assets/mark.svg` with the viewBox cropped to the artwork so it fills
+a 24 px-wide slot; `index.html` uses it as an `<img>` with `alt=""` (decorative) and the
+old amber square style in `.prompt-mark` is gone. Vite inlines the small SVG into the
+built page, so there is no extra runtime request.
+
+The earlier amber rounded square (18 px, radius 6, `--sel`) is kept for reference at
+`app/src-tauri/reference/amber-square-icon.svg`, and that file is also the amber app-icon
+alternative. The app icon itself remains the green triangle (`app/src-tauri/app-icon.svg`,
+with the taskbar scale note above).
+
 ## Research
 
 Sources read for the first design pass (2026-12-11):

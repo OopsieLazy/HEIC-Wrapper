@@ -1,0 +1,4 @@
+feat: use the triangle mark in the app prompt
+
+Replace the amber square above "Drop HEIC" with the folded half-diamond
+mark, and keep the old square SVG as a reference asset.
