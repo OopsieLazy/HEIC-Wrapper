@@ -47,7 +47,7 @@ use std::{
     time::{Duration, Instant},
 };
 use tauri::{AppHandle, Emitter, Manager};
-use tokio::sync::oneshot;
+use tokio::sync::{oneshot, Semaphore};
 
 /// Largest single photo accepted, in bytes.
 const MAX_FILE_BYTES: usize = 64 * 1024 * 1024;
@@ -59,6 +59,9 @@ const MAX_FILES: usize = 20;
 const MAX_SESSION_FILES: usize = 200;
 /// Most bytes accepted across one server run (2 GB).
 const MAX_SESSION_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+/// At most this many upload requests are read and written at once. Each request
+/// can buffer up to [`MAX_REQUEST_BYTES`], so this bounds peak upload memory.
+const MAX_CONCURRENT_UPLOADS: usize = 2;
 
 /// Stop an unused receiver after ten minutes. A phone that is still sending
 /// touches the clock for every request.
@@ -124,6 +127,8 @@ struct UploadCtx {
     started: Instant,
     /// Milliseconds since `started` at the last request.
     last_seen: AtomicU64,
+    /// Permits for requests that are currently reading and writing uploads.
+    uploads: Arc<Semaphore>,
 }
 
 impl UploadCtx {
@@ -138,6 +143,48 @@ impl UploadCtx {
         let now = self.started.elapsed().as_millis().min(u64::MAX as u128) as u64;
         now.saturating_sub(self.last_seen.load(Ordering::Relaxed)) >= IDLE_LIMIT.as_millis() as u64
     }
+}
+
+/// Reserve one file slot and its byte count before the upload is written.
+///
+/// The counters are compared and updated atomically, so two simultaneous
+/// requests cannot both slip past a session cap.
+fn reserve_upload(files: &AtomicUsize, bytes: &AtomicU64, size: u64) -> bool {
+    let mut current = files.load(Ordering::Relaxed);
+    loop {
+        if current >= MAX_SESSION_FILES {
+            return false;
+        }
+        match files.compare_exchange_weak(current, current + 1, Ordering::AcqRel, Ordering::Relaxed)
+        {
+            Ok(_) => break,
+            Err(actual) => current = actual,
+        }
+    }
+
+    let added = bytes.fetch_update(Ordering::AcqRel, Ordering::Relaxed, |total| {
+        let next = total.saturating_add(size);
+        if next > MAX_SESSION_BYTES {
+            None
+        } else {
+            Some(next)
+        }
+    });
+    match added {
+        Ok(_) => true,
+        Err(_) => {
+            files.fetch_sub(1, Ordering::AcqRel);
+            false
+        }
+    }
+}
+
+/// Give back a reservation when the file could not be saved.
+fn release_upload(files: &AtomicUsize, bytes: &AtomicU64, size: u64) {
+    files.fetch_sub(1, Ordering::AcqRel);
+    let _ = bytes.fetch_update(Ordering::AcqRel, Ordering::Relaxed, |total| {
+        Some(total.saturating_sub(size))
+    });
 }
 
 /// Start the phone server, or return the running one.
@@ -170,8 +217,18 @@ pub async fn lan_start(
         .map_err(|error| format!("could not hand the port to tokio: {error}"))?;
 
     let ip = lan_ip();
-    let mdns = advertise(ip, port);
 
+    // One folder per server run. The id only names the folder; it is not an
+    // authentication secret. A new run never mixes with an old one. Create it
+    // before advertising so a failed setup cannot leave an mDNS name behind.
+    let run = run_id();
+    let root = std::env::temp_dir().join("dropstation-uploads");
+    clean_stale(&root);
+    let dir = root.join(&run);
+    std::fs::create_dir_all(&dir)
+        .map_err(|error| format!("could not create the upload folder: {error}"))?;
+
+    let mdns = advertise(ip, port);
     let ip_text = ip.to_string();
     let host = if mdns.is_some() {
         PHONE_HOST.trim_end_matches('.')
@@ -188,16 +245,16 @@ pub async fn lan_start(
     } else {
         format!("http://{ip_text}:{port}/")
     };
-    let qr_svg = qr_svg(&url)?;
-
-    // One folder per server run. The id only names the folder; it is not an
-    // authentication secret. A new run never mixes with an old one.
-    let run = run_id();
-    let root = std::env::temp_dir().join("dropstation-uploads");
-    clean_stale(&root);
-    let dir = root.join(&run);
-    std::fs::create_dir_all(&dir)
-        .map_err(|error| format!("could not create the upload folder: {error}"))?;
+    let qr_svg = match qr_svg(&url) {
+        Ok(svg) => svg,
+        Err(error) => {
+            if let Some(daemon) = mdns {
+                let _ = daemon.shutdown();
+            }
+            let _ = std::fs::remove_dir_all(&dir);
+            return Err(error);
+        }
+    };
 
     let ctx = Arc::new(UploadCtx {
         app: app.clone(),
@@ -207,6 +264,7 @@ pub async fn lan_start(
         bytes: AtomicU64::new(0),
         started: Instant::now(),
         last_seen: AtomicU64::new(0),
+        uploads: Arc::new(Semaphore::new(MAX_CONCURRENT_UPLOADS)),
     });
 
     let router = Router::new()
@@ -407,6 +465,13 @@ async fn security_headers(request: Request, next: Next) -> Response {
 /// Receive one multipart request of photos.
 async fn upload(State(ctx): State<Arc<UploadCtx>>, mut multipart: Multipart) -> Response {
     ctx.touch();
+    let Ok(_permit) = ctx.uploads.clone().try_acquire_owned() else {
+        return (
+            StatusCode::TOO_MANY_REQUESTS,
+            "Another upload is in progress. Try again.",
+        )
+            .into_response();
+    };
     let mut saved: Vec<PathBuf> = Vec::new();
     let mut skipped = 0usize;
     let mut limited = false;
@@ -433,9 +498,8 @@ async fn upload(State(ctx): State<Arc<UploadCtx>>, mut multipart: Multipart) -> 
             continue;
         }
 
-        let files = ctx.files.load(Ordering::Relaxed);
-        let total = ctx.bytes.load(Ordering::Relaxed);
-        if files >= MAX_SESSION_FILES || total + bytes.len() as u64 > MAX_SESSION_BYTES {
+        let byte_count = bytes.len() as u64;
+        if !reserve_upload(&ctx.files, &ctx.bytes, byte_count) {
             limited = true;
             skipped += 1;
             continue;
@@ -443,12 +507,13 @@ async fn upload(State(ctx): State<Arc<UploadCtx>>, mut multipart: Multipart) -> 
 
         match save_upload(&ctx, &name, &bytes).await {
             Ok(path) => {
-                ctx.files.fetch_add(1, Ordering::Relaxed);
-                ctx.bytes.fetch_add(bytes.len() as u64, Ordering::Relaxed);
                 ctx.touch();
                 saved.push(path);
             }
-            Err(_) => skipped += 1,
+            Err(_) => {
+                release_upload(&ctx.files, &ctx.bytes, byte_count);
+                skipped += 1;
+            }
         }
     }
 
@@ -570,4 +635,65 @@ fn qr_svg(text: &str) -> Result<String, String> {
         .min_dimensions(128, 128)
         .quiet_zone(true)
         .build())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn heic_names_accept_heic_and_heif_only() {
+        assert!(is_heic_name("photo.heic"));
+        assert!(is_heic_name("PHOTO.HEIC"));
+        assert!(is_heic_name("photo.heif"));
+        assert!(!is_heic_name("photo.jpg"));
+        assert!(!is_heic_name("photo.heic.exe"));
+        assert!(!is_heic_name("heic"));
+    }
+
+    #[test]
+    fn heic_signature_accepts_heif_brands_and_rejects_other_files() {
+        let mut header = [0u8; 12];
+        header[4..8].copy_from_slice(b"ftyp");
+        for brand in [b"heic", b"heix", b"hevc", b"hevx", b"mif1", b"msf1"] {
+            header[8..12].copy_from_slice(brand);
+            assert!(looks_like_heic(&header), "brand {:?}", brand);
+        }
+        header[8..12].copy_from_slice(b"mp42");
+        assert!(!looks_like_heic(&header));
+        assert!(!looks_like_heic(b"\xff\xd8\xff\xe0not a heic"));
+        assert!(!looks_like_heic(&header[..11]));
+    }
+
+    #[test]
+    fn session_file_cap_is_enforced() {
+        let files = AtomicUsize::new(0);
+        let bytes = AtomicU64::new(0);
+        for _ in 0..MAX_SESSION_FILES {
+            assert!(reserve_upload(&files, &bytes, 1));
+        }
+        assert!(!reserve_upload(&files, &bytes, 1));
+        assert_eq!(files.load(Ordering::Relaxed), MAX_SESSION_FILES);
+        assert_eq!(bytes.load(Ordering::Relaxed), MAX_SESSION_FILES as u64);
+    }
+
+    #[test]
+    fn session_byte_cap_and_release_are_exact() {
+        let files = AtomicUsize::new(0);
+        let bytes = AtomicU64::new(MAX_SESSION_BYTES - 5);
+        assert!(reserve_upload(&files, &bytes, 5));
+        assert!(!reserve_upload(&files, &bytes, 1));
+        release_upload(&files, &bytes, 5);
+        assert_eq!(bytes.load(Ordering::Relaxed), MAX_SESSION_BYTES - 5);
+        assert!(reserve_upload(&files, &bytes, 1));
+    }
+
+    #[test]
+    fn run_id_is_32_lower_hex_characters() {
+        let id = run_id();
+        assert_eq!(id.len(), 32);
+        assert!(id
+            .chars()
+            .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()));
+    }
 }

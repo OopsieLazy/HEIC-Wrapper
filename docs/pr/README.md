@@ -37,3 +37,4 @@ Rules:
 | [0011](0011-full-audit.md) | Full build audit and real-phone test record | `docs/0011-full-audit` | Ready for review |
 | [0012](0012-csp-headers.md) | Enforce CSP and phone security headers | `fix/0012-csp-headers` | Ready for review |
 | [0013](0013-app-gates.md) | Check the app crate and frontend in CI | `ci/0013-app-gates` | Ready for review |
+| [0014](0014-lan-hardening.md) | Harden LAN upload caps and add server tests | `fix/0014-lan-hardening` | Ready for review |
