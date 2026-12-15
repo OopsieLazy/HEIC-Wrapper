@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Reference only, not used by the build. This was the app icon and the
+       in-app prompt mark briefly on 2026-12-14: the amber rounded block from
+       styles.css .prompt-mark (18 px square, radius 6, var(--sel) #ffb000).
+       Saved in case the square is wanted back. To use it again, copy this over
+       app/src-tauri/app-icon.svg and run npx tauri icon src-tauri/app-icon.svg. -->
+  <rect x="32" y="32" width="960" height="960" rx="320" fill="#ffb000"/>
+</svg>

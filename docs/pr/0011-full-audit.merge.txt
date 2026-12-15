@@ -1,0 +1,4 @@
+docs: full build audit and real-phone test record
+
+Add the 2026-12-14 full build audit with checks, findings and next
+passes, and record the owner-confirmed real-phone upload test.
