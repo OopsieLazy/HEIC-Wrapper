@@ -114,7 +114,8 @@ Still open:
 - Real iPhone **and** Android hardware tests: the owner confirmed a real-phone upload
   works (2026-12-14); the second platform and Android <12 `.local` fallback are not
   separately recorded. Safari may transcode HEIC→JPEG, which the server rejects today.
-- A clear firewall hint before the first `0.0.0.0` bind.
+- ~~A clear firewall hint before the first `0.0.0.0` bind.~~ Done: on Windows the phone
+  sheet says "If the phone cannot connect, allow Drop Station in Windows Firewall."
 - ~~A CSP header on the served phone page (the desktop page also still has no CSP).~~
   Done: strict CSP and security headers on the phone server, CSP in `tauri.conf.json`.
 

@@ -279,7 +279,7 @@ the product.
   withdraws the mDNS name. Temp upload folders are removed on a clean exit, and crash
   leftovers are swept after 24 hours.
 - **Firewall prompt**: the first `Phone` click opens a socket on `0.0.0.0`, so Windows
-  may ask once. The app does not yet show an in-app hint before that prompt.
+  may ask once. On Windows the phone sheet now includes "If the phone cannot connect, allow Drop Station in Windows Firewall." There is no automatic detection or rule edit.
 - **CSP**: the desktop page uses a strict CSP in `tauri.conf.json`, and the phone server
   adds a CSP plus `nosniff`, `no-referrer` and `no-store` headers on every response
   (2026-12-14).
