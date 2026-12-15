@@ -32,12 +32,9 @@
     </linearGradient>
   </defs>
 
-  <!-- The art is drawn wide and flat (960 x 480). A square icon slot would then
-       render it half-empty and small next to its neighbours, so the whole group
-       is narrowed and stretched to 860 x 740 about the canvas centre. The shape
-       stays on a transparent background: no tile. The folds keep their
-       proportions. -->
-  <g transform="translate(512 512) scale(0.8958 1.5417) translate(-512 -512)">
+  <!-- Scale the original art up uniformly so it fills the canvas. A uniform scale
+       keeps the folds and creases exactly as drawn; nothing is distorted. -->
+  <g transform="translate(512 512) scale(1.05) translate(-512 -512)">
   <g clip-path="url(#clip)">
     <!-- Four folded planes meeting at a low centre point. -->
     <polygon points="32,272 512,272 512,470" fill="url(#f1)"/>

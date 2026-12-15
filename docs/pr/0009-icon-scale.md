@@ -6,32 +6,31 @@
 
 ## Summary
 
-- Stretch the origami triangle from 960x480 to 860x740 about the canvas centre, so it is
-  close to square instead of two-to-one.
-- Keep the background transparent: no tile, no plate.
+- One uniform `scale(1.05)` about the canvas centre in `app-icon.svg`.
+- The original art is otherwise untouched: same path, same folds, transparent background.
 - Regenerate every icon size from `app-icon.svg`.
 
 ## Why
 
-The owner's taskbar screenshot showed the green triangle smaller than the icons beside
-it: wide, flat art on a square canvas fills the width and half the height. Narrowing and
-stretching the art is the fix that keeps the bare-triangle identity.
+At 32 px the triangle looked smaller than the icons beside it. The art spans 960 of 1024
+canvas units, so a uniform 1.05 brings it to the full canvas width without changing its
+proportions.
 
-A dark rounded tile was tried between these two and rejected by the owner, so it is not
-in this branch.
+A non-uniform stretch and a dark background tile were both tried and rejected by the
+owner, so neither is in this branch.
 
 ## Where to look
 
 | Risk | Change | If it is wrong | Caught by |
 | --- | --- | --- | --- |
-| Triangle looks thin or stretched | Proportions in `app-icon.svg` | Icon reads as an arrow rather than folded paper | 32 and 128 px inspection |
+| Edge clipping at small sizes | 1.05 puts the widest points near the canvas edge | A corner loses its antialiasing at 32 px | 32 px inspection |
 | Wrong sizes shipped | Regenerated `icons/*` | Blurry icon at one size | Inspected 32 and 128 px |
 | Stale icon in build | `build.rs` rerun rule on `icons/icon.ico` | Old icon embedded | Icon extracted from the release exe |
 
 ## Testing
 
 - [x] `npx tauri icon src-tauri/app-icon.svg` regenerated ICO, ICNS, PNG and Store sizes.
-- [x] 32 px PNG inspected zoomed 4x on a dark background; 128 px inspected.
+- [x] 32 px PNG inspected zoomed 8x on a dark background; 128 px inspected.
 - [x] Release exe, MSI and NSIS rebuilt; exe launched with a live window handle.
 - [x] Taskbar screenshot captured and compared against neighbouring icons.
 - [ ] CI on this PR: pending.
