@@ -107,8 +107,10 @@ PowerShell runs used for the evidence above:
    (**Not built yet** — blocks the Phase 2 exit; see ADR-0009.)
 8. Drag a row into a folder → copy lands in that folder. (**Not built yet.**)
 9. Drag is blocked or falls back → reveal/open/copy still work. (**Fallbacks verified.**)
-10. Phone: iPhone Safari upload works. (Unverified on hardware.)
-11. Phone: Android Chrome upload works. (Unverified on hardware.)
+10. Phone: real-phone upload works. (**Owner-confirmed 2026-12-14**; device model and
+    browser not recorded in this file.)
+11. Phone: Android Chrome upload works. (Not separately recorded; covered only if the
+    owner's confirmed device was Android.)
 12. Phone: upload 20 photos in one go → all arrive. (Limit implemented, not measured.)
 13. Stop receiver → URL stops responding. (**Verified**, `curl` exit 7.)
 14. Address that does not exist → `404`; no file written. (**Verified.**)
@@ -173,11 +175,12 @@ yet).
     A folder left by an earlier run stays until it is 24 hours old, then the next start
     sweeps it. **Observed.**
 
-Not yet verified on hardware: a real iPhone (Safari may transcode HEIC to JPEG, which the
-server rejects), a real Android phone, and Android versions before 12 (which may not
-resolve `.local`; the IP fallback is the answer). Oversized-request, 20-photo and
-200-file / 2 GB run-cap tests were not run; the limits are enforced in code but not
-measured on a phone.
+Verified on hardware: the owner confirmed a real-phone upload works (2026-12-14); the
+device model, browser and upload count were not recorded. Not yet verified: a second
+platform (iPhone Safari vs Android Chrome), Android versions before 12 (which may not
+resolve `.local`; the IP fallback is the answer), and Safari transcoding HEIC to JPEG
+(the server rejects non-HEIC today). Oversized-request, 20-photo and 200-file / 2 GB
+run-cap tests were not run; the limits are enforced in code but not measured on a phone.
 
 ### Phone cannot connect at all
 
