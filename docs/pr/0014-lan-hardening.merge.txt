@@ -1,0 +1,4 @@
+fix: harden LAN upload caps and add server tests
+
+Cap concurrent uploads, reserve session file/byte slots atomically,
+clean up early-start failures, and add lan unit tests.

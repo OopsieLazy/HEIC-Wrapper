@@ -1,0 +1,4 @@
+feat: add a single-instance guard
+
+Register tauri-plugin-single-instance so a second launch focuses
+the existing window instead of starting a second server.

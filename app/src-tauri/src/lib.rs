@@ -166,14 +166,40 @@ async fn convert(app: AppHandle, request: ConvertRequest) -> Result<BatchReportD
     Ok(report.into())
 }
 
+/// Reject a path string that must never reach a file-manager argument.
+///
+/// Windows file names cannot contain `"` or control characters, and a path
+/// coming from the page should already exist on disk. Checking both before
+/// launching `explorer` or `xdg-open` closes argument-injection paths.
+fn check_path_text(path: &str) -> Result<(), String> {
+    if path.is_empty() {
+        return Err("no path was given".to_string());
+    }
+    if path.chars().any(|c| c.is_control() || c == '"') {
+        return Err("that path contains characters that cannot be opened safely".to_string());
+    }
+    Ok(())
+}
+
+/// Validate the path text and make sure it exists before handing it to the OS.
+fn existing_path(path: &str) -> Result<PathBuf, String> {
+    check_path_text(path)?;
+    let candidate = PathBuf::from(path);
+    std::fs::metadata(&candidate).map_err(|error| format!("path not found: {error}"))?;
+    Ok(candidate)
+}
+
 /// Show `path` in the platform file manager.
 #[tauri::command]
 fn reveal(path: String) -> Result<(), String> {
+    let checked = existing_path(&path)?;
+
     #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;
+        let shown = checked.to_string_lossy();
         std::process::Command::new("explorer")
-            .raw_arg(format!("/select,\"{path}\""))
+            .raw_arg(format!("/select,\"{shown}\""))
             .spawn()
             .map(|_| ())
             .map_err(|error| error.to_string())
@@ -181,7 +207,7 @@ fn reveal(path: String) -> Result<(), String> {
 
     #[cfg(target_os = "linux")]
     {
-        let parent = std::path::Path::new(&path)
+        let parent = checked
             .parent()
             .ok_or_else(|| "that file has no parent folder".to_string())?;
         std::process::Command::new("xdg-open")
@@ -193,7 +219,7 @@ fn reveal(path: String) -> Result<(), String> {
 
     #[cfg(not(any(target_os = "windows", target_os = "linux")))]
     {
-        let _ = path;
+        let _ = checked;
         Err("revealing files is not supported on this platform".to_string())
     }
 }
@@ -201,11 +227,14 @@ fn reveal(path: String) -> Result<(), String> {
 /// Open a folder in the platform file manager.
 #[tauri::command]
 fn open_folder(path: String) -> Result<(), String> {
+    let checked = existing_path(&path)?;
+
     #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;
+        let shown = checked.to_string_lossy();
         std::process::Command::new("explorer")
-            .raw_arg(format!("\"{path}\""))
+            .raw_arg(format!("\"{shown}\""))
             .spawn()
             .map(|_| ())
             .map_err(|error| error.to_string())
@@ -214,7 +243,7 @@ fn open_folder(path: String) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     {
         std::process::Command::new("xdg-open")
-            .arg(&path)
+            .arg(&checked)
             .spawn()
             .map(|_| ())
             .map_err(|error| error.to_string())
@@ -222,7 +251,7 @@ fn open_folder(path: String) -> Result<(), String> {
 
     #[cfg(not(any(target_os = "windows", target_os = "linux")))]
     {
-        let _ = path;
+        let _ = checked;
         Err("opening folders is not supported on this platform".to_string())
     }
 }
@@ -464,6 +493,18 @@ fn show_menu(window: tauri::Window, state: MenuState) -> Result<(), String> {
 /// Gap between the window and the screen edge, in logical pixels.
 const SCREEN_MARGIN: f64 = 16.0;
 
+/// Pick a monitor for a saved index. An unplugged display falls back to the
+/// first one so the window still appears where the user can see it.
+fn monitor_index(saved: usize, count: usize) -> usize {
+    if count == 0 {
+        0
+    } else if saved < count {
+        saved
+    } else {
+        0
+    }
+}
+
 /// Park the window in a corner of one monitor.
 ///
 /// `monitor` is an index into the list of connected displays. Out-of-range
@@ -482,7 +523,7 @@ fn place_on_monitor(
         return Ok(0);
     }
 
-    let target = &monitors[monitor.min(count - 1)];
+    let target = &monitors[monitor_index(monitor, count)];
     let scale = target.scale_factor();
     let size = window.outer_size().map_err(|error| error.to_string())?;
     // Work area, not full bounds: keeps the panel above the Windows taskbar
@@ -521,6 +562,14 @@ fn place_window(
 /// Start the desktop app.
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            // A second launch focuses the window that is already running
+            // instead of fighting over port 80 and the upload folder.
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+        }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .manage(lan::LanState::default())
@@ -559,4 +608,34 @@ pub fn run() {
                 lan::cleanup_on_exit(app);
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn path_text_rejects_quotes_controls_and_empty() {
+        assert!(check_path_text("").is_err());
+        assert!(check_path_text("C:\\Users\\a\\\"b").is_err());
+        assert!(check_path_text("C:\\Users\\a\nb").is_err());
+        assert!(check_path_text("C:\\Users\\a\0b").is_err());
+        assert!(check_path_text("C:\\Users\\a\\photo.jpg").is_ok());
+    }
+
+    #[test]
+    fn existing_path_requires_a_real_path() {
+        let manifest = env!("CARGO_MANIFEST_DIR");
+        assert!(existing_path(manifest).is_ok());
+        assert!(existing_path(&format!("{manifest}\\definitely-missing-file")).is_err());
+        assert!(existing_path("\"C:\\Windows\"").is_err());
+    }
+
+    #[test]
+    fn monitor_index_falls_back_to_first_display() {
+        assert_eq!(monitor_index(0, 3), 0);
+        assert_eq!(monitor_index(2, 3), 2);
+        assert_eq!(monitor_index(3, 3), 0);
+        assert_eq!(monitor_index(0, 0), 0);
+    }
 }
