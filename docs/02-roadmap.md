@@ -111,10 +111,9 @@ Built 2026-12-12:
 
 Still open:
 
-- Real iPhone and Android hardware tests. Safari may transcode HEIC→JPEG, which the
-  server currently rejects.
-- Android versions before 12 may not resolve `.local`; confirm the IP fallback works
-  there.
+- Real iPhone **and** Android hardware tests: the owner confirmed a real-phone upload
+  works (2026-12-14); the second platform and Android <12 `.local` fallback are not
+  separately recorded. Safari may transcode HEIC→JPEG, which the server rejects today.
 - A clear firewall hint before the first `0.0.0.0` bind.
 - A CSP header on the served phone page (the desktop page also still has no CSP).
 
