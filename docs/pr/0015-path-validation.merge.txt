@@ -1,0 +1,5 @@
+fix: validate file-manager paths and monitor fallback
+
+Validate path strings before explorer/xdg-open, reject quotes and
+control characters, require the path to exist, and fall back to the
+first monitor for an out-of-range saved index.
