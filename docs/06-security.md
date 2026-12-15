@@ -188,9 +188,14 @@ never a raw client-supplied path, then hands the saved paths to the page and the
 - Upload status only; the page never renders a preview of any file.
 - The page is served only while the desktop app is running.
 
-Not done yet: a `Content-Security-Policy` header on the served page. The page is
-self-contained, so a strict `default-src 'none'; script-src 'unsafe-inline'; style-src
-'unsafe-inline'` policy is planned with the desktop CSP in Phase 5.
+The served page sends a strict `Content-Security-Policy` on every response:
+`default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src
+'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors
+'none'`. The page is a single inline style and inline script, so `'unsafe-inline'` is
+scoped to those two directives; no external script, style, image or connection is
+allowed. Responses also carry `X-Content-Type-Options: nosniff`, `Referrer-Policy:
+no-referrer` and `Cache-Control: no-store`. The desktop page has its own CSP in
+`tauri.conf.json`.
 
 ## Tunnel guidance (Phase 4)
 

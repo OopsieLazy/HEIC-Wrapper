@@ -32,4 +32,11 @@ Rules:
 | [0006](0006-release-build.md) | Idle stop, temp cleanup, new icon, release build | `feat/0006-release-build` | Merged into 0005 by PR #2 |
 | [0007](0007-release-promotion.md) | Promote release build into the LAN branch | `feat/0007-release-promotion` | Merged into 0004 by PR #3 |
 | [0008](0008-promote-to-main.md) | Promote Drop Station to `main` | `feat/0007-release-promotion` | Ready for review |
+| [0009](0009-icon-scale.md) | Scale the app icon for the taskbar | `fix/0009-icon-scale` | Ready for review |
+| [0010](0010-prompt-mark.md) | Use the triangle mark in the app prompt | `feat/0010-prompt-mark` | Ready for review |
+| [0011](0011-full-audit.md) | Full build audit and real-phone test record | `docs/0011-full-audit` | Ready for review |
+| [0012](0012-csp-headers.md) | Enforce CSP and phone security headers | `fix/0012-csp-headers` | Ready for review |
+| [0013](0013-app-gates.md) | Check the app crate and frontend in CI | `ci/0013-app-gates` | Ready for review |
+| [0014](0014-lan-hardening.md) | Harden LAN upload caps and add server tests | `fix/0014-lan-hardening` | Ready for review |
+| [0015](0015-path-validation.md) | Validate file-manager paths and monitor fallback | `fix/0015-path-validation` | Ready for review |
 | [0016](0016-single-instance.md) | Add a single-instance guard | `feat/0016-single-instance` | Ready for review |
