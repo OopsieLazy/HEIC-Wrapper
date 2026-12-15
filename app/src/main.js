@@ -661,6 +661,15 @@ async function openBatch() {
 
 /* ---------- phone ---------- */
 
+function phoneHintText(info) {
+  const base =
+    info.address && info.address !== info.url
+      ? `Same Wi-Fi. If nottco.local fails, use ${info.address}`
+      : "Same Wi-Fi. Scan the QR or type the link.";
+  if (!/Windows/i.test(navigator.userAgent)) return base;
+  return `${base} If the phone cannot connect, allow Drop Station in Windows Firewall.`;
+}
+
 function showPhoneSheet() {
   el.phoneSheet.classList.remove("hidden");
 }
@@ -690,10 +699,7 @@ async function startPhone() {
     state.phoneOn = true;
     el.qrBox.innerHTML = info.qrSvg || "";
     el.phoneUrl.textContent = info.url || "";
-    el.phoneHint.textContent =
-      info.address && info.address !== info.url
-        ? `Same Wi-Fi. If nottco.local fails, use ${info.address}`
-        : "Same Wi-Fi. Scan the QR or type the link.";
+    el.phoneHint.textContent = phoneHintText(info);
     el.phoneBtn.classList.add("on");
     toast("Phone upload ready");
   } catch (error) {

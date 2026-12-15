@@ -115,7 +115,8 @@ Still open:
   server currently rejects.
 - Android versions before 12 may not resolve `.local`; confirm the IP fallback works
   there.
-- A clear firewall hint before the first `0.0.0.0` bind.
+- ~~A clear firewall hint before the first `0.0.0.0` bind.~~ Done: on Windows the phone
+  sheet says "If the phone cannot connect, allow Drop Station in Windows Firewall."
 - A CSP header on the served phone page (the desktop page also still has no CSP).
 
 Exit (unchanged): iPhone and Android both upload 10+ photos to a new timestamped batch.

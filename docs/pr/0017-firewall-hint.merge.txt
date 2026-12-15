@@ -1,0 +1,4 @@
+feat: add a Windows Firewall hint to the phone sheet
+
+Append a Firewall hint to the phone sheet on Windows so a dismissed
+prompt has an obvious next step.

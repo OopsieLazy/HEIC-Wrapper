@@ -32,3 +32,4 @@ Rules:
 | [0006](0006-release-build.md) | Idle stop, temp cleanup, new icon, release build | `feat/0006-release-build` | Merged into 0005 by PR #2 |
 | [0007](0007-release-promotion.md) | Promote release build into the LAN branch | `feat/0007-release-promotion` | Merged into 0004 by PR #3 |
 | [0008](0008-promote-to-main.md) | Promote Drop Station to `main` | `feat/0007-release-promotion` | Ready for review |
+| [0017](0017-firewall-hint.md) | Add a Windows Firewall hint to the phone sheet | `feat/0017-firewall-hint` | Ready for review |
