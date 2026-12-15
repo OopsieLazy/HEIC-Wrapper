@@ -1,0 +1,4 @@
+ci: check the app crate and frontend in CI
+
+Add Windows app fmt/clippy/test job, a frontend npm build/audit
+job, and cargo audit for the app crate.
