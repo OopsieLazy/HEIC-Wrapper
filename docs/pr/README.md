@@ -31,13 +31,14 @@ Rules:
 | [0005](0005-friendly-phone-url.md) | Friendly `nottco.local` phone URL, open upload-only model | `feat/0005-friendly-phone-url` | Merged into 0004 by PR #1 |
 | [0006](0006-release-build.md) | Idle stop, temp cleanup, new icon, release build | `feat/0006-release-build` | Merged into 0005 by PR #2 |
 | [0007](0007-release-promotion.md) | Promote release build into the LAN branch | `feat/0007-release-promotion` | Merged into 0004 by PR #3 |
-| [0008](0008-promote-to-main.md) | Promote Drop Station to `main` | `feat/0007-release-promotion` | Ready for review |
-| [0009](0009-icon-scale.md) | Scale the app icon for the taskbar | `fix/0009-icon-scale` | Ready for review |
-| [0010](0010-prompt-mark.md) | Use the triangle mark in the app prompt | `feat/0010-prompt-mark` | Ready for review |
-| [0011](0011-full-audit.md) | Full build audit and real-phone test record | `docs/0011-full-audit` | Ready for review |
-| [0012](0012-csp-headers.md) | Enforce CSP and phone security headers | `fix/0012-csp-headers` | Ready for review |
-| [0013](0013-app-gates.md) | Check the app crate and frontend in CI | `ci/0013-app-gates` | Ready for review |
-| [0014](0014-lan-hardening.md) | Harden LAN upload caps and add server tests | `fix/0014-lan-hardening` | Ready for review |
-| [0015](0015-path-validation.md) | Validate file-manager paths and monitor fallback | `fix/0015-path-validation` | Ready for review |
-| [0016](0016-single-instance.md) | Add a single-instance guard | `feat/0016-single-instance` | Ready for review |
-| [0017](0017-firewall-hint.md) | Add a Windows Firewall hint to the phone sheet | `feat/0017-firewall-hint` | Ready for review |
+| [0008](0008-promote-to-main.md) | Promote Drop Station to `main` | `feat/0007-release-promotion` | Merged by PR #5 |
+| [0009](0009-icon-scale.md) | Scale the app icon for the taskbar | `fix/0009-icon-scale` | Merged by PR #6 |
+| [0010](0010-prompt-mark.md) | Use the triangle mark in the app prompt | `feat/0010-prompt-mark` | Merged by PR #7 |
+| [0011](0011-full-audit.md) | Full build audit and real-phone test record | `docs/0011-full-audit` | Merged by PR #8 |
+| [0012](0012-csp-headers.md) | Enforce CSP and phone security headers | `fix/0012-csp-headers` | Merged by PR #9 |
+| [0013](0013-app-gates.md) | Check the app crate and frontend in CI | `ci/0013-app-gates` | Merged by PR #10 |
+| [0014](0014-lan-hardening.md) | Harden LAN upload caps and add server tests | `fix/0014-lan-hardening` | Merged by PR #11 |
+| [0015](0015-path-validation.md) | Validate file-manager paths and monitor fallback | `fix/0015-path-validation` | Merged by PR #12 |
+| [0016](0016-single-instance.md) | Add a single-instance guard | `feat/0016-single-instance` | Merged by PR #13 |
+| [0017](0017-firewall-hint.md) | Add a Windows Firewall hint to the phone sheet | `feat/0017-firewall-hint` | Merged by PR #14 |
+| [0019](0019-hygiene.md) | Add Dependabot and tidy project metadata | `chore/0019-hygiene` | Ready for review |
