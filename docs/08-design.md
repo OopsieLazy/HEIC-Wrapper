@@ -220,6 +220,16 @@ folded paper; the shape itself is the download mark. It borrows the Git logo's d
 geometry without copying its colours or branch lines. `npx tauri icon
 src-tauri/app-icon.svg` regenerates the ICO, ICNS, PNG and Windows Store sizes.
 
+**Taskbar legibility (2026-12-14).** The original art spans 960 of the 1024 canvas
+width, so at 32 px it filled the width and left the height mostly empty. The fix is one
+uniform scale of 1.05 about the canvas centre, which brings the drawing to the full
+canvas width and leaves its proportions exactly as drawn. Nothing is stretched, and the
+background stays transparent.
+
+Two other attempts were rejected and are not in the file: a non-uniform stretch (made
+the folds look thin) and a dark rounded tile behind the triangle. The shape is two-to-one,
+so it can never fill a square slot completely without distortion.
+
 ## Research
 
 Sources read for the first design pass (2026-12-11):
