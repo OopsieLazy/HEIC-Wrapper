@@ -1,0 +1,5 @@
+fix: scale the app icon for the taskbar
+
+Apply one uniform 1.05 scale to the original artwork so the triangle
+reaches the full canvas width, with no distortion and no background
+tile. Regenerate all icon sizes from app-icon.svg.

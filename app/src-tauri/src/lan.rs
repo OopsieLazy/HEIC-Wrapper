@@ -24,8 +24,9 @@
 //! `Stop` closes the listener immediately.
 
 use axum::{
-    extract::{DefaultBodyLimit, Multipart, State},
-    http::StatusCode,
+    extract::{DefaultBodyLimit, Multipart, Request, State},
+    http::{header, HeaderValue, StatusCode},
+    middleware::{self, Next},
     response::{Html, IntoResponse, Response},
     routing::{get, post},
     Router,
@@ -270,7 +271,8 @@ pub async fn lan_start(
         .route("/", get(phone_page))
         .route("/upload", post(upload))
         .with_state(ctx.clone())
-        .layer(DefaultBodyLimit::max(MAX_REQUEST_BYTES));
+        .layer(DefaultBodyLimit::max(MAX_REQUEST_BYTES))
+        .layer(middleware::from_fn(security_headers));
 
     let (shutdown_tx, shutdown_rx) = oneshot::channel::<()>();
     tauri::async_runtime::spawn(async move {
@@ -429,6 +431,35 @@ fn advertise(ip: IpAddr, port: u16) -> Option<ServiceDaemon> {
 async fn phone_page(State(ctx): State<Arc<UploadCtx>>) -> Html<&'static str> {
     ctx.touch();
     Html(PHONE_HTML)
+}
+
+/// Add the headers that apply to every phone-server response.
+///
+/// The page is self-contained (inline style and one inline script), so the
+/// policy allows inline style/script but nothing from another origin. Responses
+/// are never cached and never treated as a sniffed type. This is the phone
+/// server equivalent of the CSP set for the desktop page in `tauri.conf.json`.
+async fn security_headers(request: Request, next: Next) -> Response {
+    let mut response = next.run(request).await;
+    let headers = response.headers_mut();
+    headers.insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_static(
+            "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; \
+             connect-src 'self'; img-src 'self' data:; base-uri 'none'; \
+             form-action 'self'; frame-ancestors 'none'",
+        ),
+    );
+    headers.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    headers.insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("no-referrer"),
+    );
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
 }
 
 /// Receive one multipart request of photos.
