@@ -579,6 +579,64 @@ function actionButton(label, title, handler) {
   return button;
 }
 
+const DRAG_THRESHOLD = 6;
+
+/**
+ * A pointer drag past a small threshold starts the OS file drag (ADR-0009).
+ * A plain click still reveals the file, so the pointer is armed on press and
+ * disarmed on release unless it crosses the threshold.
+ */
+function wireRowDrag(row, file, onClick) {
+  if (file.status === "error" || !file.target) return;
+
+  row.classList.add("draggable");
+  let press = null;
+  let suppressClick = false;
+
+  const stopListening = () => {
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+    window.removeEventListener("pointercancel", onUp);
+    press = null;
+  };
+
+  function onMove(event) {
+    if (!press || event.pointerId !== press.pointerId) return;
+    const dx = event.clientX - press.x;
+    const dy = event.clientY - press.y;
+    if (dx * dx + dy * dy < DRAG_THRESHOLD * DRAG_THRESHOLD) return;
+
+    stopListening();
+    suppressClick = true;
+    if (!isTauri) return;
+    invoke("start_drag", { paths: [file.target] }).catch((error) => {
+      toast(String(error), true);
+    });
+  }
+
+  function onUp(event) {
+    if (press && event && event.pointerId !== press.pointerId) return;
+    stopListening();
+  }
+
+  row.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || event.isPrimary === false || event.target.closest("button")) return;
+    suppressClick = false;
+    press = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  });
+
+  row.addEventListener("click", (event) => {
+    if (suppressClick) {
+      suppressClick = false;
+      return;
+    }
+    onClick(event);
+  });
+}
+
 function renderRow(file) {
   const row = document.createElement("div");
   row.className = `row ${file.status}`;
@@ -621,7 +679,7 @@ function renderRow(file) {
   );
 
   row.append(tag, name, size, acts);
-  row.addEventListener("click", (event) => {
+  wireRowDrag(row, file, (event) => {
     if (!event.target.closest("button")) reveal(file.target);
   });
   row.addEventListener("keydown", (event) => {

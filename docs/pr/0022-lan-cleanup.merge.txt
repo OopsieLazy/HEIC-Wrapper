@@ -1,0 +1,5 @@
+fix: clean every phone upload run folder on exit
+
+Track all phone upload temp folders created in the app session and
+remove them on clean exit, so Stop then Start no longer orphans the
+previous run until the 24-hour sweep. Adds a cleanup unit test.

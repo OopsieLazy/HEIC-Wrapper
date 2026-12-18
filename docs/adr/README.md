@@ -27,3 +27,5 @@ Rules:
 | [0009](0009-drag-out-required.md) | Results list with drag-out is required | Accepted |
 | [0010](0010-engineering-process.md) | GitHub Flow, Conventional Commits, squash merges, staged review | Accepted |
 | [0011](0011-friendly-lan-name.md) | `nottco.local` over mDNS, open upload-only server, run caps | Accepted |
+| [0012](0012-native-drag-crate.md) | Native drag-out via the `drag` 2.2 crate, copy mode, validated paths | Accepted |
+| [0013](0013-unsigned-releases.md) | Ship Windows builds unsigned with published SHA256 checksums | Accepted |

@@ -1,8 +1,9 @@
 # 08 — Design: the small Drop Station widget
 
 Status: the shell was rebuilt 2026-12-12 as a **300 × 210** widget with a native
-title-bar menu. The LAN phone upload is built and tested on Windows. Native drag-out
-(ADR-0009), Linux, and high-DPI remain open.
+title-bar menu. The LAN phone upload is built and tested on Windows. Native drag-out is
+built 2026-12-17 (ADR-0012) and verified on Windows (Desktop + Explorer folder); a real
+Linux drop, Linux packaging, and high-DPI remain open.
 
 ## The direction in one sentence
 
@@ -108,6 +109,7 @@ Settings ▸        Overwrite existing files
 ────────────
 Convert now
 Clear list
+About Drop Station 0.1.0
 ────────────
 Quit Drop Station
 ```
@@ -119,7 +121,8 @@ Quit Drop Station
   `menu-action`.
 - The menu is built by `build_menu` in `app/src-tauri/src/lib.rs`. Item ids are stable:
   `phone`, `files`, `folder`, `format:*`, `quality:*`, `display:*`, `corner:*`,
-  `save:*`, `settings:*`, `convert`, `clear`, `quit`.
+  `save:*`, `settings:*`, `convert`, `clear`, `about`, `quit`. `about` and `quit` are
+  handled in Rust; `about` opens a native message dialog with the crate version.
 - Format, quality, display, corner, save root and the three settings persist in
   `localStorage` under `dropstation.*`.
 
@@ -162,6 +165,9 @@ OK    IMG_3137.jpg                     4.0 M  S C
 ```
 
 - `S` reveals the file, `C` copies its path. Clicking a row also reveals it.
+- Pointer-dragging an `OK` or `SKIP` row starts a native **copy** drag (6 px threshold);
+  drop it on the Desktop or a folder and the batch copy stays in place. Error rows are
+  not draggable. `S`, `C`, and `Open` remain the fallbacks if drag is unavailable.
 - Error rows keep the decoder message and offer a copy of the source path.
 - The footer shows the timestamped batch folder and an `Open` button.
 - The list scrolls; the window never grows.
@@ -266,18 +272,20 @@ the product.
 
 ## Open items
 
-- **Drag a result row to the Desktop or a folder** (copy, not move). Required by ADR-0009
-  before Phase 2 is done. The list still ships the `S` / `C` / `Open` fallbacks.
+- **Linux drag-out drop test**: the native gesture is built (ADR-0012) and verified on
+  Windows (Desktop + Explorer folder), but a real Linux X11/Wayland drop still needs to be
+  observed before Phase 2 is marked done. The list still ships the `S` / `C` / `Open`
+  fallbacks.
 - **Verify on Linux**: rounded transparent corners need a compositor; the native popup,
-  listener bind, and conversion are unverified there.
+  listener bind, drag-out, and conversion are unverified there.
 - **High-DPI check** at 125% and 150% Windows scaling, especially the monitor-placement
   math and the smaller window.
 - **iOS picker may transcode.** Safari can hand the page a JPEG even when the user picks a
   HEIC. The server only accepts HEIC, so this needs a real-iPhone test and, if it happens,
   either JPEG support or a note in the phone page.
 - **Idle auto-stop is in place.** Ten minutes without a request closes the listener and
-  withdraws the mDNS name. Temp upload folders are removed on a clean exit, and crash
-  leftovers are swept after 24 hours.
+  withdraws the mDNS name. Temp upload folders from the session are removed on a clean
+  exit, and crash leftovers are swept after 24 hours.
 - **Firewall prompt**: the first `Phone` click opens a socket on `0.0.0.0`, so Windows
   may ask once. On Windows the phone sheet now includes "If the phone cannot connect, allow Drop Station in Windows Firewall." There is no automatic detection or rule edit.
 - **CSP**: the desktop page uses a strict CSP in `tauri.conf.json`, and the phone server

@@ -1,0 +1,6 @@
+docs: record release steps, licence notices and open-item status
+
+Add THIRD_PARTY_NOTICES.md generated from cargo metadata for all 548
+resolved crates, a release guide with local artifact hashes and owner-
+gated tag steps, the explicit unsigned-build note, and refreshed status
+docs including deferring the optional tunnel for v1.

@@ -11,6 +11,7 @@ use std::path::PathBuf;
 use tauri::menu::{CheckMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, Wry};
 
+mod dnd;
 mod lan;
 
 /// Everything the page sends for one conversion.
@@ -171,7 +172,7 @@ async fn convert(app: AppHandle, request: ConvertRequest) -> Result<BatchReportD
 /// Windows file names cannot contain `"` or control characters, and a path
 /// coming from the page should already exist on disk. Checking both before
 /// launching `explorer` or `xdg-open` closes argument-injection paths.
-fn check_path_text(path: &str) -> Result<(), String> {
+pub(crate) fn check_path_text(path: &str) -> Result<(), String> {
     if path.is_empty() {
         return Err("no path was given".to_string());
     }
@@ -449,6 +450,8 @@ fn build_menu(window: &tauri::Window, state: &MenuState) -> tauri::Result<Menu<W
         state.has_inputs,
         None::<&str>,
     )?;
+    let about_label = format!("About Drop Station {}", env!("CARGO_PKG_VERSION"));
+    let about = MenuItem::with_id(window, "about", about_label, true, None::<&str>)?;
     let quit = MenuItem::with_id(window, "quit", "Quit Drop Station", true, None::<&str>)?;
 
     let after_phone = PredefinedMenuItem::separator(window)?;
@@ -473,6 +476,7 @@ fn build_menu(window: &tauri::Window, state: &MenuState) -> tauri::Result<Menu<W
         &after_actions,
         &convert,
         &clear,
+        &about,
         &before_quit,
         &quit,
     ];
@@ -581,6 +585,19 @@ pub fn run() {
                 app.exit(0);
                 return;
             }
+            if id == "about" {
+                use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+                let version = env!("CARGO_PKG_VERSION");
+                app.dialog()
+                    .message(format!(
+                        "Drop Station {version}\n\nLocal HEIC to JPEG, WebP and PNG conversion \
+                         for Windows and Linux.\nNo cloud, no telemetry. MIT licence."
+                    ))
+                    .title("About Drop Station")
+                    .kind(MessageDialogKind::Info)
+                    .show(|_| {});
+                return;
+            }
             let _ = app.emit("menu-action", id);
         })
         .setup(|app| {
@@ -598,6 +615,7 @@ pub fn run() {
             copy_text,
             place_window,
             show_menu,
+            dnd::start_drag,
             lan::lan_start,
             lan::lan_stop
         ])

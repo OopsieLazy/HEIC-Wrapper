@@ -230,6 +230,11 @@ After it runs:
 - `renderReport` replaces the live rows with final rows.
 - Each row has `OK` / `SKIP` / `ERR`, a name, a size or error message, and `S` / `C`
   buttons.
+- `wireRowDrag(row, file, onClick)` makes `OK` and `SKIP` rows draggable. A left-button
+  pointer press records the start point; moving at least `DRAG_THRESHOLD` (6 px) starts
+  `invoke("start_drag", { paths: [file.target] })` and suppresses the following click.
+  Releasing before the threshold leaves the normal click-to-reveal behaviour. Error rows
+  return early and have no drag.
 - The batch footer shows the shortened path and enables `Open`.
 - `state.running` and the button label reset in `finally`, so an error cannot leave the UI
   stuck on "Working".
@@ -348,7 +353,8 @@ set a width, so the page simply fills whatever the window gives it.
 ### States
 
 - `.hidden { display: none !important; }` — one switch for prompt/results/footer/sheet.
-- `.row.skipped .tag` is amber, `.row.error .tag` red, default green.
+- `.row.skipped .tag` is amber, `.row.error .tag` red, default green. `.row.draggable`
+  shows a grab cursor; action buttons keep the pointer cursor.
 - `.pill:disabled` drops opacity and removes the amber fill.
 - `:focus-visible` is a 1 px amber outline inset by 1 px, so it is visible on the dark
   panel without shifting layout.

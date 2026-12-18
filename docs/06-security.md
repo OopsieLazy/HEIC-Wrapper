@@ -84,6 +84,20 @@ file, never a half-written image. On Windows, where rename cannot replace an exi
 file, the code removes the old file and retries once. A failed write cleans up its
 `.part`.
 
+### Native drag-out command
+
+`app/src-tauri/src/dnd.rs` is the only path from a result row to the OS drag:
+
+- `start_drag` accepts a bounded list (at most 20 paths), rejects empty input, and runs
+  every path through `check_path_text` (no `"`, no control characters/NUL/newlines).
+- Each path must be absolute and an existing regular file (`is_absolute`, `metadata`,
+  `is_file`). A directory, missing file or relative path is refused before `drag` is
+  called.
+- The drag uses `DragMode::Copy`, so dropping never moves or deletes the batch copy. The
+  command stays behind the Tauri invoke allow-list; it is not a plugin permission.
+- No shell or command string is built from the paths; the `drag` crate passes structured
+  shell items (Windows) or URIs (GTK) to the OS.
+
 ### Symlinks
 
 Folder walking uses `walkdir` with `follow_links(false)`, and entries whose file type is
@@ -128,16 +142,21 @@ output root, so a run cannot re-convert its own output. Originals are opened rea
 - **Idle stop:** ten minutes without a request closes the listener and withdraws the name,
   and emits `phone-stopped` so the window turns the receiver off. Verified with a temporary
   short limit; the name stopped resolving.
-- **Cleanup:** a clean app exit deletes the last run's folder. Folders left by a crash are
-  removed at a later start once they are older than 24 hours. Verified: the current run
-  folder disappeared after the window closed.
+- **Cleanup:** a clean app exit deletes every run folder created by the app session
+  (including earlier runs after Stop → Start). Folders left by a crash are removed at a
+  later start once they are older than 24 hours. Verified: the current run folder
+  disappeared after the window closed; a unit test covers removing multiple run folders.
 
 ### Supply chain
 
-- `cargo audit` runs against the committed `Cargo.lock`; current result: **no
-  vulnerabilities, one allowed warning**. The warning is `chrono` flagged unmaintained
-  (RUSTSEC-2026-0543). It is pulled in transitively by Tauri
-  (`tauri-utils` → `serde_with`), not by this app's direct dependencies.
+- `cargo audit` runs against the committed `Cargo.lock`; current result (2026-12-17):
+  **no vulnerabilities, four allowed unmaintained warnings** in the transitive lock
+  graph: `chrono` 0.4.46 (RUSTSEC-2026-0543), `zbus_names` 4.3.5
+  (RUSTSEC-2026-0371), `zvariant` 5.15.1 (RUSTSEC-2026-0370) and `zvariant_derive`
+  5.15.1 (RUSTSEC-2026-0372). The `zbus` crates come through
+  `tauri-plugin-single-instance`; `chrono` is a leftover lock entry from the Tauri
+  dependency stack, not a direct dependency. None is a vulnerability advisory; monitor
+  for a fixed upstream release.
 - Direct use of `chrono` was removed when the audit first flagged it and replaced with
   `jiff`. The transitive copy stays until the Tauri dependency stops enabling it.
 - Dependencies are deliberately few and chosen for pure-Rust builds. No C toolchain and
@@ -216,8 +235,11 @@ no-referrer` and `Cache-Control: no-store`. The desktop page has its own CSP in
 
 - [x] Filename sanitising has tests for `..`, absolute paths, reserved Windows names.
 - [x] Size and pixel limits enforced before decode.
-- [x] `cargo audit` reports no vulnerabilities; one allowed `chrono` unmaintained warning
-      via `tauri-utils` → `serde_with`, recorded above.
+- [x] `cargo audit` reports no vulnerabilities; four allowed transitive unmaintained
+      warnings (`chrono`, `zbus_names`, `zvariant`, `zvariant_derive`) are recorded above.
+- [x] Third-party crate licences are attributed in `THIRD_PARTY_NOTICES.md`; every
+      resolved crate has a licence expression (no `cargo-deny` binary on this machine,
+      so the scan used `cargo metadata`).
 - [x] No secret, key, or personal path in git (manual scan; `gitleaks` unavailable).
 - [x] No unsafe code in `core` (`#![forbid(unsafe_code)]`).
 - [x] Decoder panic becomes one failed file, not a crash.

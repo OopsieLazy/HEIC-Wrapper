@@ -15,15 +15,16 @@ Wi-Fi.
 **Phase 1 — conversion engine, done (2026-12-10).** The GUI-free `core/` crate and its
 `heic-drop` CLI convert real photos today.
 
-**Phase 2 — desktop shell, built (2026-12-12, drag-out still open).** `app/` is a
-300 × 210 borderless widget with a native title-bar menu. It opens in any corner of any
-connected display, converts from the same engine, and lists every file. Dragging a result
-row to the Desktop is still required by ADR-0009 before the phase is done.
+**Phase 2 — desktop shell, built (2026-12-12; Windows drag-out verified 2026-12-17,
+Linux drop test open).** `app/` is a 300 × 210 borderless widget with a native title-bar
+menu. It opens in any corner of any connected display, converts from the same engine,
+lists every file, and lets a finished row be dragged out as a copy; `S` / `C` / `Open`
+stay as fallbacks (ADR-0009, ADR-0012).
 
-**Phase 3 — phone upload, built (2026-12-12, hardware test open).** A phone on the same
-Wi-Fi opens `http://nottco.local/` (or scans the QR) and sends HEIC photos; uploads land
-in a timestamped batch on the PC. The receiver stops after ten idle minutes, and its temp
-copies are removed when the app exits. A real iPhone/Android test is still open.
+**Phase 3 — phone upload, built (2026-12-12; owner-confirmed real-phone upload
+2026-12-14).** A phone on the same Wi-Fi opens `http://nottco.local/` (or scans the QR)
+and sends HEIC photos; uploads land in a timestamped batch on the PC. The receiver stops
+after ten idle minutes, and its temp copies are removed when the app exits.
 
 Phase 1 evidence on the owner's 316-photo corpus:
 
@@ -67,6 +68,7 @@ version, so `--quality` only affects JPEG (ADR-0008).
 | [docs/06-security.md](docs/06-security.md) | What can go wrong, and the guards |
 | [docs/07-glossary.md](docs/07-glossary.md) | Plain-English definitions |
 | [docs/08-design.md](docs/08-design.md) | The small widget, and why it avoids AI defaults |
+| [docs/09-release.md](docs/09-release.md) | Build, verify, sign-off and owner-gated release steps |
 | [docs/adr/](docs/adr/) | Why each big choice was made |
 | [docs/audits/](docs/audits/) | Senior-engineer review per phase |
 | [docs/code/](docs/code/) | Line-by-line module explanations |
@@ -104,4 +106,5 @@ It opens in the bottom-right corner of display 1. Right-click the title bar (or 
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE). Copyright (c) 2026 znott.
+MIT. See [LICENSE](LICENSE). Copyright (c) 2026 znott. Third-party crate licences are
+listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

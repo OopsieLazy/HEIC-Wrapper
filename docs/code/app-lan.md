@@ -74,13 +74,15 @@ watchdog check that it is stopping the run it was created for, not a newer one.
 #[derive(Default)]
 pub struct LanState {
     server: Mutex<Option<Server>>,
-    run_dir: Mutex<Option<PathBuf>>,
+    run_dirs: Mutex<Vec<PathBuf>>,
 }
 ```
 
 `None` means stopped. `Mutex` makes the toggle safe if two commands arrive at once.
-`run_dir` remembers the last run's folder so a clean app exit can delete it even after the
-server was stopped. `Default` gives the builder a zero-value to manage.
+`run_dirs` remembers every run folder created in this app session so a clean app exit can
+delete them all, even after the server was stopped and restarted (so a quick Stop → Start
+cannot orphan the previous run's staging files until the 24-hour sweep). `Default` gives
+the builder a zero-value to manage.
 
 ```rust
 struct UploadCtx {
@@ -103,6 +105,20 @@ Everything a request handler needs, shared through `Arc`:
   handlers run concurrently and the check is a cheap load, not a lock.
 - `started` / `last_seen` — the idle clock. `last_seen` is milliseconds since `started`, so
   the hot path is one atomic store and the watchdog is one atomic load.
+
+## Session reservations (`reserve_upload` / `release_upload`)
+
+`reserve_upload` claims one file slot and its bytes **before** the async write, so two
+simultaneous requests cannot both pass the 200-file / 2 GB cap. The file counter uses a
+`compare_exchange_weak` loop; the byte counter uses `AtomicU64::fetch_update` to add
+`size` only when the result stays within `MAX_SESSION_BYTES`. If the byte reservation
+fails, the file slot is given back. `release_upload` reverses both counters when a
+write fails.
+
+Both `fetch_update` calls carry `#[allow(deprecated)]`. Rust 1.100 renamed the method to
+`try_update` and CI runs `clippy -D warnings`, but `try_update` only exists since Rust
+1.95 and this crate declares MSRV 1.88. The allow keeps the same logic compiling on the
+declared minimum and on current stable.
 
 ## `lan_start` (lines 111–209)
 
@@ -216,8 +232,8 @@ if stop_if_current(&watch_app, &watch_run) {
 quick Stop/Start: the old watchdog wakes up, sees a different run and exits without touching
 the new listener. The page listens for `phone-stopped` and turns the **Phone** button off.
 
-11. **Store the server and the folder** and return the info. From here on, `lan_stop` can
-    find the server and `cleanup_on_exit` can find the folder.
+11. **Store the server and append the folder to `run_dirs`** and return the info. From
+    here on, `lan_stop` can find the server and `cleanup_on_exit` can remove the folder.
 
 ## `lan_stop` (lines 211–222)
 
@@ -242,8 +258,11 @@ exit, not to Stop.
 
 - The watchdog calls [`stop_if_current`] and then emits `phone-stopped` with `"idle"`. The
   page clears the sheet and shows “Phone upload stopped after 10 idle minutes”.
-- `cleanup_on_exit(app)` is called from `RunEvent::Exit` in `lib.rs`. It removes the last
-  run's folder from `LanState::run_dir`.
+- `cleanup_on_exit(app)` is called from `RunEvent::Exit` in `lib.rs`. It takes the whole
+  `LanState::run_dirs` list and removes each folder through `remove_run_dirs` (a small
+  loop that ignores errors and returns how many directories were removed). The unit test
+  `exit_cleanup_removes_every_previous_run_folder` creates two temp run folders with files
+  and asserts both are deleted.
 - `clean_stale(root)` is the crash safety net: on every start, folders older than 24 hours
   are deleted. A fresh folder is left alone so two instances cannot delete each other's
   staging copies.
@@ -436,5 +455,5 @@ QR box.
   section.
 - **`stop_if_current`** — the watchdog stops a run, not “the server”; a stale watchdog
   cannot kill a new run.
-- **`cleanup_on_exit` vs `clean_stale`** — exit removes what this run made; the next start
-  only sweeps what a crash left behind.
+- **`cleanup_on_exit` vs `clean_stale`** — exit removes every run folder this session
+  made; the next start only sweeps what a crash left behind.
