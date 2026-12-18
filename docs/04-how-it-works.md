@@ -179,4 +179,4 @@ Wi-Fi.
 | Photo looks washed out | colour profile dropped | report it; ICC preservation is a tested requirement |
 | Photo is sideways | orientation not applied | report it with the file; rotation is tested |
 | "Port in use" | another app grabbed it | the app picks the next free port automatically |
-| Windows warns about the installer | unsigned app | expected until code-signing; use "More info → Run anyway" |
+| Windows warns about the installer | unsigned app (accepted for v1, ADR-0013) | verify SHA256, then use "More info → Run anyway"; check the portable `Drop Station.exe` too |

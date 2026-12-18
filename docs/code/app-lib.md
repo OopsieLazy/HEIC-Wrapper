@@ -5,7 +5,9 @@
 The bridge between the page and `core/`. It does four jobs:
 
 1. **Commands** the page can call: convert, place the window, reveal a file, open a folder,
-   copy text, show the menu.
+   copy text, show the menu. Native drag-out lives in `dnd.rs`; `lib.rs` only declares
+   `mod dnd`, shares `check_path_text` (`pub(crate)`), and registers `dnd::start_drag` in
+   the invoke handler.
 2. **Type conversion** between the core's Rust structs and the camelCase JSON the page
    expects.
 3. **The native title-bar menu**, built fresh from the page's state on every open.
@@ -200,8 +202,10 @@ open rebuilds from fresh state.
 
 - **`event.id.0`** — Tauri's `MenuId` is a tuple struct around a `String`; `.0` is the
   raw id.
-- **`quit` is the only Rust-only action.** Everything else needs the page's settings or
-  list, so Rust forwards the id as `menu-action` and the page handles it.
+- **`quit` and `about` are the Rust-only actions.** `quit` exits; `about` shows a native
+  message dialog with the crate version (`env!("CARGO_PKG_VERSION")`) using the dialog
+  plugin's Rust API. Everything else needs the page's settings or list, so Rust forwards
+  the id as `menu-action` and the page handles it.
 - **`let _ =`** — a failed emit (window already closing) is not worth crashing over.
 
 ## Window placement

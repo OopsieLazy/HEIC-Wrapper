@@ -1,0 +1,5 @@
+feat: add an About version item to the menu
+
+Show About Drop Station with the crate version in the native title-bar
+menu using a native info dialog. Keeps the widget size and permissions
+unchanged and closes audit L4.

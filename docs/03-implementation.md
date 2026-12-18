@@ -31,10 +31,10 @@ heic-converter/
 │  ├─ src/                    UI (vanilla TS first; framework only if needed)
 │  └─ src-tauri/
 │     └─ src/
-│        ├─ lib.rs            Tauri builder, commands
-│        ├─ commands.rs       convert_batch, reveal, start_receiver…
-│        ├─ server.rs         axum app + QR
-│        └─ dnd.rs            native drag-out / reveal (ADR-0009)
+│        ├─ lib.rs            Tauri builder, commands: convert, reveal, open_folder, menu
+│        ├─ dnd.rs            native drag-out command + path validation (ADR-0012)
+│        ├─ lan.rs            phone server, upload caps, mDNS, QR
+│        └─ phone.html        self-contained ES5 phone page
 └─ legacy/                    old Python converter (reference only)
 ```
 
@@ -140,8 +140,8 @@ Per-file failures are **values** inside the report, not errors of the batch.
 
 Settings are stored by the webview in `localStorage` under the `dropstation.*` keys, not in
 a JSON file. The app remembers format, quality, overwrite, open-when-done, phone
-auto-convert and the last output root. Window placement is applied from the menu and is not
-persisted yet.
+auto-convert, the last output root, display and corner. Window placement is applied from
+the menu and the display/corner choice is persisted.
 
 Phone server contract (amended in Phase 3 by ADR-0011; idle stop in PR6):
 
@@ -157,13 +157,28 @@ Phone server contract (amended in Phase 3 by ADR-0011; idle stop in PR6):
   blocks uploads.
 - Routes: `GET /` (the phone page), `POST /upload` (multipart). Nothing else. No route
   returns file bytes.
-- Response headers: none are added yet. A self-only CSP is still open (A5).
+- Response headers: every response carries a strict CSP (`default-src 'none'`, inline
+  script/style only), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`
+  and `Cache-Control: no-store` (audit H2, fixed in PR 0012). The desktop page has its own
+  CSP in `tauri.conf.json`.
 - Limits checked **before** decode: files per batch, bytes per file, total bytes,
   pixels, memory. The same `ConvertOptions` caps apply.
 - A server run accepts at most 200 files / 2 GB. Over the run cap → `429`. Oversized
   upload → `413`. Bad multipart → `400`.
-- Uploads wait in `%TEMP%\dropstation-uploads\<run>\`. The current run is deleted on a
-  clean exit; folders older than 24 hours are swept at the next start.
+- Uploads wait in `%TEMP%\dropstation-uploads\<run>\`. Every run folder created in the
+  session is deleted on a clean exit; folders older than 24 hours are swept at the next
+  start.
+
+## Drag-out (Phase 2, ADR-0009 / ADR-0012)
+
+- `app/src-tauri/src/dnd.rs` exposes `start_drag(window, paths)`. It validates the paths
+  (non-empty, at most 20, absolute, existing regular file, no quotes/control characters)
+  and calls the `drag` 2.2 crate in copy mode.
+- The page arms a pointer gesture on each `OK` / `SKIP` row; moving past 6 px invokes
+  `start_drag` for that row's target path, and a normal click still reveals the file.
+  Error rows are not draggable.
+- `S` (show in folder), `C` (copy path), `Open` and row click remain always available
+  fallbacks. A drag never moves or deletes the batch copy.
 
 ## Metadata by format (measured)
 
@@ -194,13 +209,16 @@ this avoids a pointless alpha channel and makes PNG about 13% smaller (measured)
 | `clap` | 4 | CLI parsing |
 | `jiff` | 1.1 | local timestamp for batch folder names |
 | `tempfile` | 3 | test temp folders (dev only) |
+| `drag` | 2.2 | native copy drag-out in the app shell (ADR-0012) |
 
 `chrono` was removed after `cargo audit` flagged it unmaintained (RUSTSEC-2026-0543).
 `jiff` is the replacement. The standard library copies output modification times with
 `std::fs::FileTimes` and `File::set_times`; no timestamp crate is needed.
 
 Rule: add a crate only when the standard library or an existing dependency cannot do the
-job. Every new crate is a supply-chain and licence decision.
+job. Every new crate is a supply-chain and licence decision. The full resolved
+third-party attribution list lives in `THIRD_PARTY_NOTICES.md`; release and signing steps
+live in `docs/09-release.md`.
 
 ## Performance (measured on the owner's machine)
 

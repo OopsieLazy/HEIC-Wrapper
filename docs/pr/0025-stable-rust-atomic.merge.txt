@@ -1,0 +1,5 @@
+fix: keep app crate clean on Rust 1.100 Clippy
+
+Allow the deprecated AtomicU64::fetch_update calls in the LAN upload
+caps so Clippy with -D warnings passes on current stable Rust while
+keeping the declared Rust 1.88 MSRV.

@@ -36,6 +36,19 @@ folder (Phase 2).
   separate arrow. Generated into every Tauri icon size.
 - `docs/08-design.md` records the menu-driven 300 × 210 direction and why the
   menu is native rather than HTML.
+- Native title-bar menu now includes `About Drop Station <version>` with a native message
+  dialog showing the app version and no-cloud/telemetry note (audit L4).
+- Windows release policy: ship **unsigned** with published SHA256 checksums and explicit
+  SmartScreen notice instead of buying a certificate (ADR-0013, closes audit H5).
+  `release/Drop Station/` is a portable folder (exe + licence + notices); installer hashes
+  are in `docs/09-release.md` and `docs/releases/v0.1.0.md`.
+- Phone upload temp cleanup now removes **every** run folder created in the session on a
+  clean exit, so Stop → Start no longer leaves the previous run's staging files until the
+  24-hour sweep (audit L7). `run_id` naming and `clean_stale` are unchanged.
+- Native drag-out for result rows (`app/src-tauri/src/dnd.rs`, ADR-0012): pointer-dragging
+  an `OK` / `SKIP` row starts a copy-only OS drag via the `drag` 2.2 crate on Windows
+  (OLE `DoDragDrop`/`CF_HDROP`) and Linux (GTK drag source). Paths are validated in Rust
+  (absolute, existing file, bounded count, safe text); `S` / `C` / `Open` remain fallbacks.
 
 ### Fixed
 
@@ -46,6 +59,9 @@ folder (Phase 2).
 - Keep the core crate clean under current stable Rust: copy modification times with
   `std::fs::FileTimes` instead of deprecated `filetime` calls, and split RGBA pixels with
   `slice::as_chunks` to satisfy the newer Clippy lint.
+- Keep the app crate green on Rust 1.100 CI: allow the deprecated
+  `AtomicU64::fetch_update` at its two upload-cap call sites because the replacement
+  `try_update` is newer than the declared Rust 1.88 MSRV.
 
 ### Changed
 

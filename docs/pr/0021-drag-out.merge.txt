@@ -1,0 +1,6 @@
+feat: add native drag-out for result rows
+
+Drag an OK or SKIP result row onto the Desktop or a folder to copy it
+out of the batch. The new start_drag command validates every path in
+Rust, uses the drag 2.2 crate in copy mode, and keeps S/C/Open as
+fallbacks. Closes audit H1 and ADR-0009 implementation.

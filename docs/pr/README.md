@@ -41,3 +41,8 @@ Rules:
 | [0015](0015-path-validation.md) | Validate file-manager paths and monitor fallback | `fix/0015-path-validation` | Ready for review |
 | [0016](0016-single-instance.md) | Add a single-instance guard | `feat/0016-single-instance` | Ready for review |
 | [0017](0017-firewall-hint.md) | Add a Windows Firewall hint to the phone sheet | `feat/0017-firewall-hint` | Ready for review |
+| [0021](0021-drag-out.md) | Add native drag-out for result rows | `feat/0021-drag-out` | Ready for review |
+| [0022](0022-lan-cleanup.md) | Clean every phone upload run folder on exit | `fix/0022-lan-cleanup` | Ready for review |
+| [0023](0023-about-menu.md) | Add an About version item to the menu | `feat/0023-about-menu` | Ready for review |
+| [0024](0024-release-hygiene.md) | Record release steps, licence notices and open-item status | `docs/0024-release-hygiene` | Ready for review |
+| [0025](0025-stable-rust-atomic.md) | Keep app crate clean on Rust 1.100 Clippy | `fix/0025-stable-rust-atomic` | Ready for review |

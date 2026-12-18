@@ -26,10 +26,11 @@ menu from the page's current state on every open, so the check marks are always 
 | `Save to` | Desktop default, `Choose folder…`, current custom root |
 | `Settings` | overwrite, open when done, auto-convert phone sends |
 | `Convert now` / `Clear list` | disabled when not applicable |
+| `About Drop Station <version>` | native message dialog with version and no-cloud note |
 | `Quit Drop Station` | `app.exit(0)`, handled in Rust |
 
 Item ids are stable: `phone`, `files`, `folder`, `format:*`, `quality:*`, `display:*`,
-`corner:*`, `save:*`, `settings:*`, `convert`, `clear`, `quit`. Everything except `quit`
+`corner:*`, `save:*`, `settings:*`, `convert`, `clear`, `about`, `quit`. Everything except `quit` and `about`
 is emitted to the page as `menu-action`; the page owns the settings and persists them in
 `localStorage` under `dropstation.*`.
 
@@ -91,9 +92,9 @@ app/
       └─ phone.html       phone page (plain HTML + ES5)
 ```
 
-Drag-out (`dnd.rs`) from the original plan is still open and blocks the Phase 2 exit
-(ADR-0009). Until then the results list offers **S** (show), **C** (copy path) and
-**Open** as the required fallbacks.
+Drag-out lives in `src-tauri/src/dnd.rs` (ADR-0012): pointer-dragging a finished `OK` /
+`SKIP` row starts a native copy drag through the `drag` 2.2 crate. The results list still
+offers **S** (show), **C** (copy path) and **Open** as the required fallbacks.
 
 ## Prerequisites on this machine (verified 2026-12-11)
 
@@ -124,5 +125,5 @@ recompiling Rust.
 - The UI never touches the filesystem; it calls Rust commands.
 - No analytics, no remote fonts, no third-party scripts.
 - The phone server never returns a file and never logs a file's contents.
-- Drag-out to the desktop is still required before Phase 2 is "done"
-  (ADR-0009); the current pass ships the list plus reveal/open/copy.
+- Drag-out to the desktop is copy-only and keeps reveal/open/copy as fallbacks
+  (ADR-0009); a real drop on Windows and Linux still needs a manual check.

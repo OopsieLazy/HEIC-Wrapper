@@ -9,10 +9,10 @@ No phase is "90% done" — it either meets its exit criteria or it is not done.
 | --- | --- | --- | --- |
 | **0** | Docs, ADRs, repo scaffold, legacy archive | Docs reviewed; git repo initialised; commands printed | ✅ 2026-12-10 |
 | **1** | `core/` conversion library + CLI | Corpus converts; tests green; decoder chosen by evidence | ✅ 2026-12-10 |
-| **2** | Native desktop UI | Drag folder → progress → results list; drag-out + reveal work | 🟨 shell built 2026-12-12; drag-out open |
-| **3** | Phone upload over LAN | QR → phone upload → files on PC | 🟨 built 2026-12-12; real-phone test open |
-| **4** | Optional Cloudflare Tunnel | Tunnel toggle + PIN + limits; documented risks | ⬜ |
-| **5** | Packaging + Linux | Windows installer, Linux AppImage; both launch < 1 s | ⬜ |
+| **2** | Native desktop UI | Drag folder → progress → results list; drag-out + reveal work | 🟨 shell built 2026-12-12; Windows drag-out verified 2026-12-17, Linux drop test open |
+| **3** | Phone upload over LAN | QR → phone upload → files on PC | 🟨 built 2026-12-12; owner real-phone upload confirmed 2026-12-14, Android/.local fallback not separately recorded |
+| **4** | Optional Cloudflare Tunnel | Tunnel toggle + PIN + limits; documented risks | ⬜ deferred for v1 (owner decision) |
+| **5** | Packaging + Linux | Windows installer, Linux AppImage; both launch < 1 s | 🟨 Windows exe/MSI/NSIS built (unsigned); Linux packaging + clean-VM test open |
 | **6** | Hardening audit | Security + performance review signed off | ⬜ |
 
 ## Process (done 2026-12-11)
@@ -84,7 +84,11 @@ Exit criteria:
   remembered.
 - Shell status (2026-12-12): the native menu, format/quality choice, progress, list,
   reveal/copy/open fallbacks, and per-display/per-corner placement work on Windows.
-  Drag-out is not in the build yet. Design record: [08-design.md](08-design.md).
+  Drag-out is now built (2026-12-17, ADR-0012): pointer-dragging a finished row starts a
+  native copy drag through the `drag` crate, with **S** / **C** / **Open** kept as
+  fallbacks. Windows drag-out to the Desktop and into an Explorer folder was manually
+  verified on 2026-12-17; a real Linux drop is still the closing test.
+  Design record: [08-design.md](08-design.md).
 
 Exit: owner drops a real folder, gets correct images, and can find them in one click.
 
@@ -102,8 +106,8 @@ Built 2026-12-12:
 - Upload limits: HEIC/HEIF only, real `ftyp`/brand check, 64 MB per file, 96 MB per
   request, 20 files per request, 200 files / 2 GB per run; names sanitised and unique.
 - Temp upload folder under `%TEMP%\dropstation-uploads\<run>\`; files then convert to
-  the normal timestamped batch. The current run is removed on a clean exit, and folders
-  older than 24 hours are swept on the next start.
+  the normal timestamped batch. Every run folder from the session is removed on a clean
+  exit, and folders older than 24 hours are swept on the next start.
 - Idle auto-stop after ten minutes without a request; the listener and the mDNS name are
   withdrawn and the page turns the **Phone** button off.
 - Green half-diamond app icon: the lower half of the diamond is a rounded downward
@@ -123,6 +127,13 @@ Exit (unchanged): iPhone and Android both upload 10+ photos to a new timestamped
 
 ## Phase 4 — Optional tunnel
 
+**Status (2026-12-17): deferred for v1.** The LAN-only product is complete without it.
+Revisit only after the owner decides on a tunnel hostname/account and a PIN design, and
+`cloudflared` is available for a real outside-the-LAN test. Until then the code and
+release notes must not claim tunnel support.
+
+When picked up:
+
 - Detect `cloudflared`; show a copy-paste command; never auto-run.
 - Force a PIN when tunnel mode is on, since the LAN listener is open by design.
 - Document Cloudflare's ~100 MB request cap and privacy implications.
@@ -131,10 +142,14 @@ Exit: upload works from outside the LAN, and turning it off restores LAN-only.
 
 ## Phase 5 — Packaging
 
-- Windows: NSIS or MSI, per-user install, no admin prompt if possible.
-- Linux: AppImage, plus `.deb` if cheap.
-- Icons, version string, About panel.
-- Measure cold start and installer size against the goals.
+- [x] Windows: NSIS + MSI, per-user install, no admin prompt if possible; standalone exe.
+  Current local artifacts, sizes and hashes are in [09-release.md](09-release.md).
+- [ ] Linux: AppImage, plus `.deb` if cheap. Ubuntu CI currently checks compile/tests only.
+- [x] Icons, version string, About panel (`About Drop Station 0.1.0` in the native menu).
+- [ ] Measure cold start and installer size against the goals on a clean machine; run
+  the install/upgrade/uninstall test there (audit M9). Installer size is inside the
+  15 MB budget; the build stays unsigned by owner decision with published SHA256
+  checksums (ADR-0013).
 
 ## Phase 6 — Audit
 
@@ -150,7 +165,7 @@ Exit: upload works from outside the LAN, and turning it off restores LAN-only.
 | Native drag-out is platform-specific and flaky | high | required by ADR-0009; reveal/open/copy remain fallbacks; test both OSes |
 | Phone browser blocks plain HTTP features | low | file input works over HTTP; add HTTPS only if a feature needs it |
 | Firewall blocks the port | medium | detect + show the exact rule; try next port |
-| Windows SmartScreen warns on unsigned installer | high | document it; code-signing is a later, paid step |
+| Windows SmartScreen warns on unsigned installer | high | accepted for v1: state unsigned, publish SHA256 checksums, prepare release notes (ADR-0013); revisit free/paid signing later if distribution grows |
 | Scope creep ("just add editing") | medium | non-goals in `00-overview.md`; new ideas need an ADR |
 
 ## What "done" looks like for v1
