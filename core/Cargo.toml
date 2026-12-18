@@ -29,7 +29,7 @@ jpeg-encoder = "0.7"
 img-parts = "0.4"
 
 # Folder walking. Default behaviour does not follow symlinks.
-walkdir = "2"
+walkdir = "3"
 
 # Desktop folder discovery with a fallback on Linux.
 dirs = "6"
