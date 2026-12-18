@@ -1,0 +1,4 @@
+chore: add Dependabot and tidy project metadata
+
+Add weekly Dependabot updates for Cargo, npm and GitHub Actions,
+fix the crate description, and update CHANGELOG and PR records.

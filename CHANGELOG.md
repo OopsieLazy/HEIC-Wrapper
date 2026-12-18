@@ -2,9 +2,8 @@
 
 All notable changes to this project are documented here. Format:
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Versioning:
-[SemVer](https://semver.org/). The conversion crate is already `0.1.0`; the first
-tagged app release will be `0.2.0` when the desktop window opens and converts a
-folder (Phase 2).
+[SemVer](https://semver.org/). The conversion crate is `0.1.0`; the first tagged app
+release is `v0.1.0`.
 
 ## [Unreleased]
 
@@ -17,7 +16,7 @@ folder (Phase 2).
 - `CONTRIBUTING.md`, `SECURITY.md`, PR and issue templates, `CODEOWNERS`, and
   `docs/pr/` records with the exact squash message for each PR.
 - `docs/adr/0010-engineering-process.md`.
-- Phase 2 desktop shell (`app/`): a 300 × 210 borderless rounded widget with a
+- Phase 2 desktop shell (`app/`): a 300 x 210 borderless rounded widget with a
   **native title-bar menu** for Format, Quality, Display, Corner, Save to and
   Settings; live rows, reveal/copy/open fallbacks, and per-display/per-corner
   placement. Drag-out is still open (ADR-0009).
@@ -34,8 +33,19 @@ folder (Phase 2).
 - New app icon (`app/src-tauri/app-icon.svg`): the lower half of the green diamond, a
   rounded downward triangle, folded into origami facets with crease lines. No lettering or
   separate arrow. Generated into every Tauri icon size.
-- `docs/08-design.md` records the menu-driven 300 × 210 direction and why the
+- `docs/08-design.md` records the menu-driven 300 x 210 direction and why the
   menu is native rather than HTML.
+- CI now checks the app crate on Windows (`fmt`, `clippy`, `test`), builds the
+  frontend and runs `npm audit --omit=dev`, and runs `cargo audit` on the app
+  crate (PR #10).
+- Single-instance guard: a second launch focuses the running window instead of
+  starting another server (PR #13).
+- Phone sheet tells Windows users to allow Drop Station in Windows Firewall if
+  the phone cannot connect (PR #14).
+- Triangle mark replaces the amber square above "Drop HEIC"; the square is kept
+  for reference at `app/src-tauri/reference/amber-square-icon.svg` (PR #7).
+- Taskbar app icon scaled uniformly to 1.05 so it fills the slot better (PR #6).
+
 - Native title-bar menu now includes `About Drop Station <version>` with a native message
   dialog showing the app version and no-cloud/telemetry note (audit L4).
 - Windows release policy: ship **unsigned** with published SHA256 checksums and explicit
@@ -59,6 +69,12 @@ folder (Phase 2).
 - Keep the core crate clean under current stable Rust: copy modification times with
   `std::fs::FileTimes` instead of deprecated `filetime` calls, and split RGBA pixels with
   `slice::as_chunks` to satisfy the newer Clippy lint.
+- LAN uploads: concurrent requests are capped at two, session file/byte slots are
+  reserved atomically before writing, and early-start failures clean up their
+  listener, mDNS name and temp folder (PR #11).
+- File-manager commands validate paths before calling `explorer`/`xdg-open`, and an
+  unplugged saved monitor index falls back to display 1 (PR #12).
+
 - Keep the app crate green on Rust 1.100 CI: allow the deprecated
   `AtomicU64::fetch_update` at its two upload-cap call sites because the replacement
   `try_update` is newer than the declared Rust 1.88 MSRV.
@@ -70,7 +86,7 @@ folder (Phase 2).
 - Display name changed to **Drop Station**. Technical names (`heic-drop` crate,
   CLI and bundle id) are unchanged.
 - The desktop design moved from a 1990s terminal menu to a compact widget, then
-  to a much smaller 300 × 210 widget whose settings live in a native right-click
+  to a much smaller 300 x 210 widget whose settings live in a native right-click
   menu. See `docs/08-design.md`.
 
 ## [0.1.0] - 2026-12-10
