@@ -106,6 +106,20 @@ Everything a request handler needs, shared through `Arc`:
 - `started` / `last_seen` — the idle clock. `last_seen` is milliseconds since `started`, so
   the hot path is one atomic store and the watchdog is one atomic load.
 
+## Session reservations (`reserve_upload` / `release_upload`)
+
+`reserve_upload` claims one file slot and its bytes **before** the async write, so two
+simultaneous requests cannot both pass the 200-file / 2 GB cap. The file counter uses a
+`compare_exchange_weak` loop; the byte counter uses `AtomicU64::fetch_update` to add
+`size` only when the result stays within `MAX_SESSION_BYTES`. If the byte reservation
+fails, the file slot is given back. `release_upload` reverses both counters when a
+write fails.
+
+Both `fetch_update` calls carry `#[allow(deprecated)]`. Rust 1.100 renamed the method to
+`try_update` and CI runs `clippy -D warnings`, but `try_update` only exists since Rust
+1.95 and this crate declares MSRV 1.88. The allow keeps the same logic compiling on the
+declared minimum and on current stable.
+
 ## `lan_start` (lines 111–209)
 
 The command runs in this order:

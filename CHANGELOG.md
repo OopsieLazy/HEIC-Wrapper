@@ -59,6 +59,9 @@ folder (Phase 2).
 - Keep the core crate clean under current stable Rust: copy modification times with
   `std::fs::FileTimes` instead of deprecated `filetime` calls, and split RGBA pixels with
   `slice::as_chunks` to satisfy the newer Clippy lint.
+- Keep the app crate green on Rust 1.100 CI: allow the deprecated
+  `AtomicU64::fetch_update` at its two upload-cap call sites because the replacement
+  `try_update` is newer than the declared Rust 1.88 MSRV.
 
 ### Changed
 

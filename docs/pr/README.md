@@ -45,3 +45,4 @@ Rules:
 | [0022](0022-lan-cleanup.md) | Clean every phone upload run folder on exit | `fix/0022-lan-cleanup` | Ready for review |
 | [0023](0023-about-menu.md) | Add an About version item to the menu | `feat/0023-about-menu` | Ready for review |
 | [0024](0024-release-hygiene.md) | Record release steps, licence notices and open-item status | `docs/0024-release-hygiene` | Ready for review |
+| [0025](0025-stable-rust-atomic.md) | Keep app crate clean on Rust 1.100 Clippy | `fix/0025-stable-rust-atomic` | Ready for review |

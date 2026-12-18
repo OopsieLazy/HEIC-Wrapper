@@ -30,3 +30,4 @@ and either fixed in the pass or explicitly deferred with a reason.
 | [2026-12-17-lan-cleanup](2026-12-17-lan-cleanup.md) | Remove every session phone upload run folder on exit |
 | [2026-12-17-about-menu](2026-12-17-about-menu.md) | About Drop Station version dialog in native menu |
 | [2026-12-17-release-hygiene](2026-12-17-release-hygiene.md) | Notices, release doc, unsigned note, open-item status |
+| [2026-12-17-stable-rust-1-100](2026-12-17-stable-rust-1-100.md) | CI Clippy failure on Rust 1.100 `fetch_update` deprecation |

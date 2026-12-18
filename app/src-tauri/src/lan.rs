@@ -163,6 +163,9 @@ fn reserve_upload(files: &AtomicUsize, bytes: &AtomicU64, size: u64) -> bool {
         }
     }
 
+    // Rust 1.100 deprecates `fetch_update` in favour of `try_update`, which only
+    // exists since Rust 1.95. Keep the deprecated name for our declared MSRV 1.88.
+    #[allow(deprecated)]
     let added = bytes.fetch_update(Ordering::AcqRel, Ordering::Relaxed, |total| {
         let next = total.saturating_add(size);
         if next > MAX_SESSION_BYTES {
@@ -183,6 +186,8 @@ fn reserve_upload(files: &AtomicUsize, bytes: &AtomicU64, size: u64) -> bool {
 /// Give back a reservation when the file could not be saved.
 fn release_upload(files: &AtomicUsize, bytes: &AtomicU64, size: u64) {
     files.fetch_sub(1, Ordering::AcqRel);
+    // Same MSRV note as `reserve_upload`.
+    #[allow(deprecated)]
     let _ = bytes.fetch_update(Ordering::AcqRel, Ordering::Relaxed, |total| {
         Some(total.saturating_sub(size))
     });
