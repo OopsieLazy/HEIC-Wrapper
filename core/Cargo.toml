@@ -32,7 +32,7 @@ img-parts = "0.4"
 walkdir = "2"
 
 # Desktop folder discovery with a fallback on Linux.
-dirs = "6"
+dirs = "7"
 
 # Error enums with Display.
 thiserror = "2"
