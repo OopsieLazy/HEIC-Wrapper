@@ -273,6 +273,14 @@ input {
   background: var(--hover);
 }
 
+.row.draggable {
+  cursor: grab;
+}
+
+.row.draggable:active {
+  cursor: grabbing;
+}
+
 .row:focus-visible {
   outline: 1px solid var(--sel);
   outline-offset: -1px;

@@ -74,13 +74,15 @@ watchdog check that it is stopping the run it was created for, not a newer one.
 #[derive(Default)]
 pub struct LanState {
     server: Mutex<Option<Server>>,
-    run_dir: Mutex<Option<PathBuf>>,
+    run_dirs: Mutex<Vec<PathBuf>>,
 }
 ```
 
 `None` means stopped. `Mutex` makes the toggle safe if two commands arrive at once.
-`run_dir` remembers the last run's folder so a clean app exit can delete it even after the
-server was stopped. `Default` gives the builder a zero-value to manage.
+`run_dirs` remembers every run folder created in this app session so a clean app exit can
+delete them all, even after the server was stopped and restarted (so a quick Stop → Start
+cannot orphan the previous run's staging files until the 24-hour sweep). `Default` gives
+the builder a zero-value to manage.
 
 ```rust
 struct UploadCtx {
@@ -216,8 +218,8 @@ if stop_if_current(&watch_app, &watch_run) {
 quick Stop/Start: the old watchdog wakes up, sees a different run and exits without touching
 the new listener. The page listens for `phone-stopped` and turns the **Phone** button off.
 
-11. **Store the server and the folder** and return the info. From here on, `lan_stop` can
-    find the server and `cleanup_on_exit` can find the folder.
+11. **Store the server and append the folder to `run_dirs`** and return the info. From
+    here on, `lan_stop` can find the server and `cleanup_on_exit` can remove the folder.
 
 ## `lan_stop` (lines 211–222)
 
@@ -242,8 +244,11 @@ exit, not to Stop.
 
 - The watchdog calls [`stop_if_current`] and then emits `phone-stopped` with `"idle"`. The
   page clears the sheet and shows “Phone upload stopped after 10 idle minutes”.
-- `cleanup_on_exit(app)` is called from `RunEvent::Exit` in `lib.rs`. It removes the last
-  run's folder from `LanState::run_dir`.
+- `cleanup_on_exit(app)` is called from `RunEvent::Exit` in `lib.rs`. It takes the whole
+  `LanState::run_dirs` list and removes each folder through `remove_run_dirs` (a small
+  loop that ignores errors and returns how many directories were removed). The unit test
+  `exit_cleanup_removes_every_previous_run_folder` creates two temp run folders with files
+  and asserts both are deleted.
 - `clean_stale(root)` is the crash safety net: on every start, folders older than 24 hours
   are deleted. A fresh folder is left alone so two instances cannot delete each other's
   staging copies.
@@ -436,5 +441,5 @@ QR box.
   section.
 - **`stop_if_current`** — the watchdog stops a run, not “the server”; a stale watchdog
   cannot kill a new run.
-- **`cleanup_on_exit` vs `clean_stale`** — exit removes what this run made; the next start
-  only sweeps what a crash left behind.
+- **`cleanup_on_exit` vs `clean_stale`** — exit removes every run folder this session
+  made; the next start only sweeps what a crash left behind.

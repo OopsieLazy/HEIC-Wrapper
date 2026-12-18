@@ -104,8 +104,10 @@ PowerShell runs used for the evidence above:
 5. Toggle overwrite → files replaced.
 6. Switch format per batch → extension and encoder change.
 7. Drag one result row to the Desktop → a copy lands there; batch copy remains.
-   (**Not built yet** — blocks the Phase 2 exit; see ADR-0009.)
-8. Drag a row into a folder → copy lands in that folder. (**Not built yet.**)
+   (**Verified on Windows 2026-12-17**, 6,060,607-byte copy; batch copy remained.
+   Linux manual drop pending.)
+8. Drag a row into a folder → copy lands in that folder. (**Verified on Windows
+   2026-12-17** onto an open Explorer folder; batch copy remained. Linux pending.)
 9. Drag is blocked or falls back → reveal/open/copy still work. (**Fallbacks verified.**)
 10. Phone: real-phone upload works. (**Owner-confirmed 2026-12-14**; device model and
     browser not recorded in this file.)
@@ -143,8 +145,8 @@ Run inside `app/` on Windows:
 10. Browser preview at <http://localhost:1420> → no console errors, no overflow at
     300 × 210.
 
-Still unverified: Linux compositor corners, 125% / 150% scaling, and drag-out (not built
-yet).
+Still unverified: Linux compositor corners, 125% / 150% scaling, and the Linux drag-out
+drop. Windows drag-out (Desktop + Explorer folder) was observed 2026-12-17.
 
 ### Phone upload checks (2026-12-12, friendly URL)
 

@@ -63,15 +63,24 @@ simple over multi-tenant.
 5. Cold start measured under 1 second on the owner's machine.
 6. Unplug the internet → desktop conversion and LAN upload still work.
 
-## Current status (2026-12-13)
+## Current status (2026-12-17)
 
 - Phase 0 complete: docs, decisions, repo scaffold, legacy Python archived.
 - **Phase 1 complete:** GUI-free `core/` crate + CLI; 316/316 real photos converted;
   EXIF, ICC and orientation verified; tests, clippy and `cargo audit` clean.
-- **Phase 2 built:** the 300 × 210 desktop widget, native menu, conversion, list and
-  reveal/open/copy. Native drag-out is still open (ADR-0009).
+- **Phase 2 shell built:** the 300 × 210 desktop widget, native menu (including About),
+  conversion, list and reveal/open/copy. Native drag-out was built in PR 0021
+  (ADR-0012) and verified on Windows onto the Desktop and an Explorer folder; a real
+  Linux drop is still open.
 - **Phase 3 built:** `nottco.local` phone upload, upload-only server with caps, ten-minute
-  idle stop, temp cleanup, and a Windows release bundle. A real-phone test is still open.
+  idle stop, temp cleanup of every session run folder, and a Windows release bundle.
+  Owner confirmed a real-phone upload works (2026-12-14); Android/.local fallback is not
+  separately recorded.
+- **Phase 4 optional tunnel deferred** for v1 pending an owner decision and a PIN design;
+  LAN-only remains the default. **Phase 5** has local Windows installers and a portable
+  folder; the build is **unsigned by owner decision** with published SHA256 checksums
+  (ADR-0013), while Linux packaging and a clean-machine installer test remain open.
+  Release steps and current artifact hashes are in [09-release.md](09-release.md).
 
 ## Open items
 

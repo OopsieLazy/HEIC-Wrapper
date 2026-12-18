@@ -105,12 +105,13 @@ struct Server {
     run: String,
 }
 
-/// Tauri-managed state: either one server or none, plus the folder of the last
-/// run so a clean exit can remove it.
+/// Tauri-managed state: either one server or none, plus every temp folder
+/// created by a server run in this app session so a clean exit can remove all
+/// of them (even if the user stopped and restarted the receiver).
 #[derive(Default)]
 pub struct LanState {
     server: Mutex<Option<Server>>,
-    run_dir: Mutex<Option<PathBuf>>,
+    run_dirs: Mutex<Vec<PathBuf>>,
 }
 
 /// Everything an upload handler needs, shared across requests.
@@ -323,8 +324,9 @@ pub async fn lan_start(
         mdns,
         run,
     });
-    if let Ok(mut last) = state.run_dir.lock() {
-        *last = Some(dir);
+    drop(guard);
+    if let Ok(mut dirs) = state.run_dirs.lock() {
+        dirs.push(dir);
     }
     Ok(info)
 }
@@ -361,17 +363,34 @@ fn stop_if_current(app: &AppHandle, run: &str) -> bool {
     true
 }
 
-/// Remove the current run's temp folder when the app exits cleanly.
+/// Remove every temp folder this app session created when it exits cleanly.
 ///
 /// The files are only staging copies: the phone page was the input, and the
-/// converted output lives under the user's chosen folder. A crash can leave a
-/// folder behind; [`clean_stale`] sweeps those on the next start.
+/// converted output lives under the user's chosen folder. A crash can leave
+/// folders behind; [`clean_stale`] sweeps those on the next start. We keep a
+/// list rather than only the latest folder so Stop → Start does not orphan the
+/// previous run's staging files until the 24-hour sweep.
 pub fn cleanup_on_exit(app: &AppHandle) {
     let state = app.state::<LanState>();
-    let dir = state.run_dir.lock().ok().and_then(|mut guard| guard.take());
-    if let Some(dir) = dir {
-        let _ = std::fs::remove_dir_all(dir);
+    let dirs = state
+        .run_dirs
+        .lock()
+        .ok()
+        .map(|mut guard| std::mem::take(&mut *guard))
+        .unwrap_or_default();
+    remove_run_dirs(dirs);
+}
+
+/// Remove a list of staging folders, ignoring errors. Returns how many were
+/// removed so the unit test can prove every folder in the list is handled.
+fn remove_run_dirs(dirs: Vec<PathBuf>) -> usize {
+    let mut removed = 0;
+    for dir in dirs {
+        if std::fs::remove_dir_all(dir).is_ok() {
+            removed += 1;
+        }
     }
+    removed
 }
 
 /// Delete upload folders older than [`STALE_AFTER`]. This leaves a currently
@@ -695,5 +714,23 @@ mod tests {
         assert!(id
             .chars()
             .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()));
+    }
+
+    #[test]
+    fn exit_cleanup_removes_every_previous_run_folder() {
+        let root =
+            std::env::temp_dir().join(format!("dropstation-cleanup-test-{}", std::process::id()));
+        let first = root.join("first");
+        let second = root.join("second");
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&first).expect("create first run folder");
+        std::fs::create_dir_all(&second).expect("create second run folder");
+        std::fs::write(first.join("a.heic"), b"x").expect("write first file");
+        std::fs::write(second.join("b.heic"), b"y").expect("write second file");
+
+        assert_eq!(remove_run_dirs(vec![first.clone(), second.clone()]), 2);
+        assert!(!first.exists());
+        assert!(!second.exists());
+        let _ = std::fs::remove_dir_all(&root);
     }
 }
