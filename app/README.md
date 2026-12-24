@@ -104,7 +104,7 @@ offers **S** (show), **C** (copy path) and **Open** as the required fallbacks.
 | Visual Studio Build Tools | 2022 | installed |
 | WebView2 Runtime | 158.0.4370.61 | installed |
 | Node / npm | 20.20.2 / 10.8.2 | installed |
-| Tauri CLI | 2.13.0 | npm dev dependency |
+| Tauri CLI | 2.13.1 | npm dev dependency |
 
 ## Commands
 

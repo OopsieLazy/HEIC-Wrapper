@@ -8,7 +8,7 @@ from the internet.
 
 | Layer | What it proves | Where | Status |
 | --- | --- | --- | --- |
-| Unit | name sanitising, collisions, reserved names, orientation rewrite, option parsing | `core/src/*` `#[cfg(test)]` | 16 tests, green |
+| Unit | name sanitising, collisions, reserved names, orientation rewrite, option parsing | `core/src/*` `#[cfg(test)]` | 17 tests, green |
 | Integration | real corpus → correct JPEGs with metadata | `core/tests/corpus.rs` (ignored by default) | green on local corpus |
 | Manual | corrupt file, oversized file, mixed batch, peak RAM | commands below | green |
 | Corpus | the whole `HEIC/` folder converts | `converted/final` | 316/316 |
@@ -70,6 +70,23 @@ photo is opaque.
 
 Machine: owner's Windows PC, 4 workers. Timing varies with background load, which is why
 two runs are recorded. Both are inside the 2-minute budget.
+
+## Dependency-refresh re-check (2026-12-23)
+
+After consolidating the safe Dependabot updates (including `heifer` 1.3.0 -> 1.6.2 and
+`tauri` 2.13.1):
+
+| Check | Result |
+| --- | --- |
+| Core fast suite | `cargo test`: 17 passed, 0 failed, 1 ignored |
+| App fast suite | `cargo test`: 15 passed, 0 failed |
+| Core corpus run | 316/316 converted, 0 failed, **83.7 s**, 1,476.3 MB out, 4 workers |
+| Corpus metadata assertion | JPEG signature + EXIF + ICC checked on the converted output |
+| Frontend | `npm run build` clean (Vite 6.4.6) |
+| Audits | `cargo audit` 0 vulnerabilities / 3 allowed unmaintained warnings; `npm audit --omit=dev` 0 vulnerabilities |
+
+The release exe was also rebuilt and launched from this tree; hashes are recorded in
+`docs/09-release.md`.
 
 ## Commands (Phase 1)
 

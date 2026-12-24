@@ -28,14 +28,14 @@ axum = { version = "0.8", features = ["multipart"] }
 tokio = { version = "1", features = ["net", "fs", "sync", "rt-multi-thread", "time"] }
 
 # QR code as SVG. Only the SVG renderer is enabled; no image encoder.
-qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+qrcode = { version = "0.15", default-features = false, features = ["svg"] }
 
 # Random per-run id for the temp upload folder.
 rand = "0.8"
 
 # Advertise `nottco.local` so the phone can use a short hostname instead of an
 # IP and port. The library is pure Rust and runs its own responder thread.
-mdns-sd = { version = "0.22.1", default-features = false }
+mdns-sd = { version = "0.23.0", default-features = false }
 
 # Native drag-out from a result row (ADR-0009 / ADR-0012): OLE DoDragDrop with
 # CF_HDROP on Windows, GTK drag source on Linux. Copy-only.

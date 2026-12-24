@@ -1,0 +1,8 @@
+chore: refresh safe dependencies for the v0.1.0 build
+
+Consolidate the safe Dependabot updates into one reviewed pass: Tauri
+and tauri-build 2.13.1, Tauri CLI 2.13.1, tokio 1.54.2, qrcode
+0.15.0, mdns-sd 0.23.0, heifer 1.6.2 in both Cargo lockfiles, and
+pinned CI action patches. Regenerate third-party notices (532 crates),
+update the release hashes and docs, and defer the major upgrades until
+after v0.1.0.

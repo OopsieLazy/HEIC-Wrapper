@@ -149,16 +149,15 @@ output root, so a run cannot re-convert its own output. Originals are opened rea
 
 ### Supply chain
 
-- `cargo audit` runs against the committed `Cargo.lock`; current result (2026-12-17):
-  **no vulnerabilities, four allowed unmaintained warnings** in the transitive lock
-  graph: `chrono` 0.4.46 (RUSTSEC-2026-0543), `zbus_names` 4.3.5
-  (RUSTSEC-2026-0371), `zvariant` 5.15.1 (RUSTSEC-2026-0370) and `zvariant_derive`
-  5.15.1 (RUSTSEC-2026-0372). The `zbus` crates come through
-  `tauri-plugin-single-instance`; `chrono` is a leftover lock entry from the Tauri
-  dependency stack, not a direct dependency. None is a vulnerability advisory; monitor
-  for a fixed upstream release.
-- Direct use of `chrono` was removed when the audit first flagged it and replaced with
-  `jiff`. The transitive copy stays until the Tauri dependency stops enabling it.
+- `cargo audit` runs against the committed `Cargo.lock`; current result (2026-12-23):
+  **no vulnerabilities, three allowed unmaintained warnings** in the transitive lock
+  graph: `zbus_names` 4.3.5 (RUSTSEC-2026-0371), `zvariant` 5.15.1
+  (RUSTSEC-2026-0370) and `zvariant_derive` 5.15.1 (RUSTSEC-2026-0372). The `zbus`
+  crates come through `tauri-plugin-single-instance`. None is a vulnerability advisory;
+  monitor for a fixed upstream release. The Tauri 2.13.1 refresh also removed the
+  leftover transitive `chrono` lock entry.
+- Direct use of `chrono` was removed earlier and replaced with `jiff`; both direct and
+  transitive copies are gone as of 2026-12-23.
 - Dependencies are deliberately few and chosen for pure-Rust builds. No C toolchain and
   no `libwebp` (see ADR-0008).
 - New crates are a licence and supply-chain decision, not an automatic convenience.
@@ -235,8 +234,8 @@ no-referrer` and `Cache-Control: no-store`. The desktop page has its own CSP in
 
 - [x] Filename sanitising has tests for `..`, absolute paths, reserved Windows names.
 - [x] Size and pixel limits enforced before decode.
-- [x] `cargo audit` reports no vulnerabilities; four allowed transitive unmaintained
-      warnings (`chrono`, `zbus_names`, `zvariant`, `zvariant_derive`) are recorded above.
+- [x] `cargo audit` reports no vulnerabilities; three allowed transitive unmaintained
+      warnings (`zbus_names`, `zvariant`, `zvariant_derive`) are recorded above.
 - [x] Third-party crate licences are attributed in `THIRD_PARTY_NOTICES.md`; every
       resolved crate has a licence expression (no `cargo-deny` binary on this machine,
       so the scan used `cargo metadata`).
