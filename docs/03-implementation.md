@@ -199,7 +199,7 @@ this avoids a pointless alpha channel and makes PNG about 13% smaller (measured)
 
 | Crate | Version | Use |
 | --- | --- | --- |
-| `heifer` | 1.3 | HEIC decode, pure Rust, `heic` feature only |
+| `heifer` | 1.6 | HEIC decode, pure Rust, `heic` feature only |
 | `image` | 0.25 | PNG + lossless WebP encoders, no decoders compiled |
 | `jpeg-encoder` | 0.7 | JPEG q95 with 4:4:4 sampling |
 | `img-parts` | 0.4 | EXIF/ICC chunk injection into JPEG/PNG/WebP |
@@ -212,7 +212,8 @@ this avoids a pointless alpha channel and makes PNG about 13% smaller (measured)
 | `drag` | 2.2 | native copy drag-out in the app shell (ADR-0012) |
 
 `chrono` was removed after `cargo audit` flagged it unmaintained (RUSTSEC-2026-0543).
-`jiff` is the replacement. The standard library copies output modification times with
+`jiff` is the replacement. The Tauri 2.13.1 refresh also dropped the leftover transitive
+`chrono` lock entry. The standard library copies output modification times with
 `std::fs::FileTimes` and `File::set_times`; no timestamp crate is needed.
 
 Rule: add a crate only when the standard library or an existing dependency cannot do the

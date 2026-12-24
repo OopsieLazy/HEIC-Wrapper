@@ -81,6 +81,13 @@ release is `v0.1.0`.
 
 ### Changed
 
+- Refreshed safe dependency versions for the v0.1.0 build: `tauri` / `tauri-build`
+  and the JavaScript CLI 2.13.1, `tokio` 1.54.2, `qrcode` 0.15.0, `mdns-sd` 0.23.0,
+  `heifer` 1.6.2 (core and app lockfiles), `dependency-review-action` 5.0.1, and
+  `action-semantic-pull-request` 6.1.4. The Tauri refresh dropped the transitive
+  `chrono` lock entry, leaving three allowed `cargo audit` warnings. Major Dependabot
+  bumps (`vite` 8, `walkdir` 3, `dirs` 7, `actions/checkout` 7, `actions/setup-node` 7)
+  are deferred until after v0.1.0.
 - `CLAUDE.md` now records the owner's code voice, the PR workflow, and the rule
   that the agent commits or pushes only when the owner asks in that session.
 - Display name changed to **Drop Station**. Technical names (`heic-drop` crate,

@@ -4,11 +4,11 @@ This is the honest release record for the desktop app. It covers what is built, 
 still unsigned or untested, and the exact owner-gated steps to publish a tag. It follows
 the security and supply-chain rules in `CLAUDE.md`.
 
-## Current status (2026-12-17)
+## Current status (2026-12-23)
 
 | Platform | Status | Notes |
 | --- | --- | --- |
-| Windows x64 | Built locally | NSIS setup, MSI and standalone exe produced by `npm run tauri build` |
+| Windows x64 | Built locally | Final dependency-refreshed NSIS setup, MSI and standalone exe produced by `npm run tauri build` |
 | Linux x64 | Not packaged | CI checks `fmt`, `clippy`, `cargo test` on Ubuntu; AppImage/`.deb` and a runtime check are open |
 | Code signing | **Unsigned, accepted (ADR-0013)** | No purchase: ship unsigned, state it plainly, publish SHA256 checksums. Windows SmartScreen warns once on another PC; do not describe any build as signed |
 | Clean-machine installer test | Open | Install, upgrade and uninstall on a fresh Windows VM/user account have not been recorded (audit M9) |
@@ -53,16 +53,17 @@ Local artifacts are copied into `release/` for convenience. That folder is ignor
 `release/SHA256SUMS.txt` lists the hashes of the root artifacts and the portable exe.
 The installers at the `release/` root are for sharing with another PC.
 
-## Local build evidence (2026-12-17)
+## Local build evidence (2026-12-23)
 
-Built after the drag-out, temp-cleanup and About menu passes; the release exe was launched
-and the About dialog plus drag-out copy were verified manually.
+Final Windows build after the safe dependency refresh on top of `main` (`0420de3`). The
+release exe was launched and the process stayed alive; the drag-out and About dialog were
+last manually exercised on the 2026-12-17 build, and no UI code changed in this pass.
 
 | File | Bytes | SHA256 |
 | --- | --- | --- |
-| `Drop Station.exe` | 14,533,632 | `7B8E65C1CF30BE5897DC6ACBBCC9C29FD258B77A82E48FFDF1B1F9337AE6F79F` |
-| `Drop Station_0.1.0_x64-setup.exe` | 3,332,163 | `4129FCC95D7BB14F1AC2C9A1B0AE2D3CD7B23B2936F73BD2C8B25A18E70EBC3A` |
-| `Drop Station_0.1.0_x64_en-US.msi` | 5,054,464 | `38D28D66A6DB8B700757EE91364DD474FA293686651BFA10F69F38A011873697` |
+| `Drop Station.exe` | 13,947,392 | `14CADDABEB87A0C7179A9CE1B79AA85D673658EA17A346EAB83D70C33B1807D0` |
+| `Drop Station_0.1.0_x64-setup.exe` | 3,250,059 | `BDE29CEB51B4DAF26391F309272D756082F2CE1E218315F4898CF25BA2BBE8F6` |
+| `Drop Station_0.1.0_x64_en-US.msi` | 4,874,240 | `9F141935332112967C876A09E1460B0927939B9A41D16BFA4F0B78A10F1BFC4C` |
 
 A rebuild after any commit produces different hashes. Record the hashes of the exact
 artifacts you attach, not these stale values.
@@ -93,9 +94,10 @@ npm audit --omit=dev
 - `THIRD_PARTY_NOTICES.md` matches `Cargo.lock` if dependencies changed; every resolved
   crate has a licence expression.
 - Security sign-off block from `CLAUDE.md` §9.7 pasted into the PR/release notes.
-- `cargo audit` currently has no vulnerabilities and four transitive unmaintained warnings
-  (`chrono`, `zbus_names`, `zvariant`, `zvariant_derive`) that are allowed and recorded;
-  a new advisory is a stop-and-fix item.
+- `cargo audit` currently has no vulnerabilities and three transitive unmaintained
+  warnings (`zbus_names`, `zvariant`, `zvariant_derive`) that are allowed and recorded;
+  a new advisory is a stop-and-fix item. The 2026-12-23 Tauri 2.13.1 refresh removed
+  the previous transitive `chrono` lock entry.
 
 ## How H5 closes without a purchase
 
