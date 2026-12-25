@@ -31,7 +31,7 @@ tokio = { version = "1", features = ["net", "fs", "sync", "rt-multi-thread", "ti
 qrcode = { version = "0.15", default-features = false, features = ["svg"] }
 
 # Random per-run id for the temp upload folder.
-rand = "0.8"
+rand = "0.10"
 
 # Advertise `nottco.local` so the phone can use a short hostname instead of an
 # IP and port. The library is pure Rust and runs its own responder thread.
