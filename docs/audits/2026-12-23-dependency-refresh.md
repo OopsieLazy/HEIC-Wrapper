@@ -70,8 +70,24 @@
 - [x] DoS: file/pixel/byte caps unchanged and tested.
 - [x] Privacy: no telemetry/logging/network change; notices refreshed.
 - [x] Threat model: `docs/06-security.md` updated (3 warnings, `chrono` gone).
-- [ ] Guardrail gate: `.github/workflows/ci.yml` and `pr-title.yml` changed; owner must
-      add `guardrails-reviewed` label before merge.
+- [x] Guardrail gate: `.github/workflows/ci.yml` and `pr-title.yml` changed; owner added
+      the `guardrails-reviewed` label before merge (guardrails check passed).
+
+## Post-merge record (2026-12-23)
+
+- PR #33 merged into `main` at `424b8c9` (`Merge pull request #33`); merged tree
+  `1628d027379e6316382ea886406c1098ef16d7e5` is identical to the tested build commit
+  `28a3363`.
+- `main` CI run #63 passed all checks (security, Rust Ubuntu, Rust Windows, app,
+  frontend). PR-title and guardrails checks passed before merge.
+- Branch cleanup: all stale remote branches deleted (remote now has only `main`);
+  12 stale local branches deleted; local `ci/0020-linux-app` (`6636214`) retained as an
+  unmerged local-only Linux CI draft.
+- Release verification: all four `release/SHA256SUMS.txt` lines match the files on disk;
+  one typo in that ignored checksum file was fixed during verification. The committed
+  docs already had the correct hashes.
+- **Not yet published:** `v0.1.0` tag and GitHub Release (owner-gated; see
+  [../10-final-state.md](../10-final-state.md) and [../09-release.md](../09-release.md)).
 
 ## Not done / open
 

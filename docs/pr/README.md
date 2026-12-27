@@ -47,4 +47,4 @@ Rules:
 | [0023](0023-about-menu.md) | Add an About version item to the menu | `feat/0023-about-menu` | Merged by PR #16 |
 | [0024](0024-release-hygiene.md) | Record release steps, licence notices and open-item status | `docs/0024-release-hygiene` | Merged by PR #16 |
 | [0025](0025-stable-rust-atomic.md) | Keep app crate clean on Rust 1.100 Clippy | `fix/0025-stable-rust-atomic` | Merged by PR #16 |
-| [0026](0026-dependency-refresh.md) | Consolidate safe dependency updates and rebuild the release | `chore/0026-dependency-refresh` | Ready for review |
+| [0026](0026-dependency-refresh.md) | Consolidate safe dependency updates and rebuild the release | `chore/0026-dependency-refresh` | Merged by PR #33 |

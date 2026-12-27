@@ -63,7 +63,12 @@ simple over multi-tenant.
 5. Cold start measured under 1 second on the owner's machine.
 6. Unplug the internet → desktop conversion and LAN upload still work.
 
-## Current status (2026-12-17)
+**Final state (2026-12-23):** v0.1.0 is merged on `main` (`424b8c9`, PR #33), the final
+Windows artifacts are hash-verified, and CI is green. Publication (tag + GitHub Release)
+and the open Linux/clean-VM/phone-recheck items are listed in
+[10-final-state.md](10-final-state.md).
+
+## Current status (2026-12-23)
 
 - Phase 0 complete: docs, decisions, repo scaffold, legacy Python archived.
 - **Phase 1 complete:** GUI-free `core/` crate + CLI; 316/316 real photos converted;

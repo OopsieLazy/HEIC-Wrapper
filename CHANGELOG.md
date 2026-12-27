@@ -87,7 +87,8 @@ release is `v0.1.0`.
   `action-semantic-pull-request` 6.1.4. The Tauri refresh dropped the transitive
   `chrono` lock entry, leaving three allowed `cargo audit` warnings. Major Dependabot
   bumps (`vite` 8, `walkdir` 3, `dirs` 7, `actions/checkout` 7, `actions/setup-node` 7)
-  are deferred until after v0.1.0.
+  are deferred until after v0.1.0. Final v0.1.0 state documented in
+  `docs/10-final-state.md`.
 - `CLAUDE.md` now records the owner's code voice, the PR workflow, and the rule
   that the agent commits or pushes only when the owner asks in that session.
 - Display name changed to **Drop Station**. Technical names (`heic-drop` crate,

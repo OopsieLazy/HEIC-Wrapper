@@ -1,5 +1,10 @@
 # 02 — Roadmap
 
+**Final v0.1.0 snapshot (2026-12-23):** merged on `main` at `424b8c9` (PR #33); Windows
+build ready, CI green, remote branches cleaned. The remaining open items (tag/GitHub
+Release, Linux packaging, clean-VM test, phone re-test on updated deps) are listed in
+[10-final-state.md](10-final-state.md).
+
 Each phase is a **vertical slice**: something the owner can actually run and judge.
 No phase is "90% done" — it either meets its exit criteria or it is not done.
 
