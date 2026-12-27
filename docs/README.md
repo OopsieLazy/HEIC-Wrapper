@@ -2,11 +2,13 @@
 
 Read in this order the first time. Each file is written in plain words.
 
-**Current phase:** Phase 1 complete (conversion engine + CLI). Phase 2 is a **300 × 210**
-widget with a native title-bar menu and per-display/per-corner placement; drag-out is still
-open. Phase 3 phone upload is built: the LAN page lives at `http://nottco.local/` over
-mDNS, accepts HEIC-only uploads, and auto-converts. Real-phone testing and idle auto-stop
-remain open. See [02-roadmap.md](02-roadmap.md) for the live status.
+**Current phase:** Phase 1 complete (conversion engine + CLI). **v0.1.0 is merged on
+`main`** (`424b8c9`, PR #33): the 300 × 210 desktop widget, native menu, drag-out and
+phone upload are built, the final Windows artifacts are verified, and CI is green.
+The tag/GitHub Release, Linux packaging, clean-VM install and a real-phone re-test on
+the refreshed `mdns-sd`/`qrcode` versions remain open. See
+[10-final-state.md](10-final-state.md) for the final hand-off snapshot and
+[02-roadmap.md](02-roadmap.md) for the phase history.
 
 | # | File | Purpose |
 | --- | --- | --- |
@@ -19,6 +21,8 @@ remain open. See [02-roadmap.md](02-roadmap.md) for the live status.
 | 06 | [security](06-security.md) | Threat model and guards |
 | 07 | [glossary](07-glossary.md) | Every term, in plain English |
 | 08 | [design](08-design.md) | The 300 × 210 widget, native menu, phone sheet, and AI defaults |
+| 09 | [release](09-release.md) | Build, verify, hashes and owner-gated release steps |
+| 10 | [final state](10-final-state.md) | Final v0.1.0 merge, artifact, verification and open-item snapshot |
 
 ## Sub-folders
 

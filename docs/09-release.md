@@ -8,11 +8,15 @@ the security and supply-chain rules in `CLAUDE.md`.
 
 | Platform | Status | Notes |
 | --- | --- | --- |
-| Windows x64 | Built locally | Final dependency-refreshed NSIS setup, MSI and standalone exe produced by `npm run tauri build` |
+| Windows x64 | Built and merged | Final dependency-refreshed NSIS setup, MSI and standalone exe; merged on `main` at `424b8c9` (PR #33) |
 | Linux x64 | Not packaged | CI checks `fmt`, `clippy`, `cargo test` on Ubuntu; AppImage/`.deb` and a runtime check are open |
 | Code signing | **Unsigned, accepted (ADR-0013)** | No purchase: ship unsigned, state it plainly, publish SHA256 checksums. Windows SmartScreen warns once on another PC; do not describe any build as signed |
 | Clean-machine installer test | Open | Install, upgrade and uninstall on a fresh Windows VM/user account have not been recorded (audit M9) |
-| Tagged GitHub Release | Owner-gated | Tag `v0.1.0` and attach artifacts only after the owner reviews the PR and signs off |
+| Tagged GitHub Release | Owner-gated, not yet published | Tag `v0.1.0` and attach artifacts only after the owner reviews the final state; no tag or release exists yet |
+
+The dependencies are on `main` via PR #33; the artifacts below were built from the merged
+source tree (`424b8c9`, tree `1628d027...`) and `main` CI run #63 passed on that commit.
+See [10-final-state.md](10-final-state.md) for the complete final snapshot.
 
 The app version is `0.1.0` in both `app/src-tauri/Cargo.toml` and
 `app/src-tauri/tauri.conf.json`. Bump both together before a new tag.

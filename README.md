@@ -12,6 +12,11 @@ Wi-Fi.
 
 ## Status
 
+**Final v0.1.0 state (2026-12-23):** merged on `main` at `424b8c9` (PR #33); `main` CI
+run #63 is green; final Windows artifacts are built and hash-verified. The `v0.1.0` tag
+and GitHub Release are the remaining owner-gated publication step. See
+[docs/10-final-state.md](docs/10-final-state.md).
+
 **Phase 1 — conversion engine, done (2026-12-10).** The GUI-free `core/` crate and its
 `heic-drop` CLI convert real photos today.
 
@@ -35,7 +40,7 @@ Phase 1 evidence on the owner's 316-photo corpus:
 | Peak RAM | 412.5 MB on a 40-file sample |
 | Metadata | EXIF + ICC + orientation 1 on every JPEG |
 | Formats | JPEG q95 4:4:4, lossless WebP, lossless PNG |
-| Tests | 16 unit tests; clippy clean; `cargo audit` clean |
+| Tests | 17 core + 15 app unit tests; clippy clean; `cargo audit` 0 vulnerabilities |
 
 The original Python converter is preserved in `legacy/` and is not used by the app.
 
@@ -68,6 +73,7 @@ version, so `--quality` only affects JPEG (ADR-0008).
 | [docs/06-security.md](docs/06-security.md) | What can go wrong, and the guards |
 | [docs/07-glossary.md](docs/07-glossary.md) | Plain-English definitions |
 | [docs/08-design.md](docs/08-design.md) | The small widget, and why it avoids AI defaults |
+| [10-final-state.md](docs/10-final-state.md) | Final v0.1.0 state, artifacts and open items |
 | [docs/09-release.md](docs/09-release.md) | Build, verify, sign-off and owner-gated release steps |
 | [docs/adr/](docs/adr/) | Why each big choice was made |
 | [docs/audits/](docs/audits/) | Senior-engineer review per phase |
